@@ -5,7 +5,8 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { DATA } from "@/data/resume";
 import { SHELF, type Shelf } from "@/data/story";
-import { RiseText, Settle } from "./rise";
+import Head from "./head";
+import { Settle } from "./rise";
 
 const spring = { type: "spring", stiffness: 260, damping: 30 } as const;
 const project = (title: string) => DATA.projects.find((p) => p.title === title)!;
@@ -37,6 +38,7 @@ function ViralStrips() {
     <div className="vs">
       <div className="vs-perch" data-perch="things" data-at="0.86" />
       <div className="vs-say">
+        <p className="mark">My startup</p>
         <h3>ViralStrips</h3>
         <p>
           A video editor you talk to. Hand it one long take, say what you want in plain words, and get back short vertical strips, ready to post. Go on, tell it something.
@@ -48,21 +50,14 @@ function ViralStrips() {
             </button>
           ))}
         </div>
-        <p className="vs-reply" aria-live="polite">
-          <AnimatePresence mode="wait">
-            <motion.span key={last ?? "idle"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
-              {last ? ASKS.find((a) => a.id === last)!.reply : "The panda is asleep, but it's listening."}
-            </motion.span>
-          </AnimatePresence>
-        </p>
-        <a className="btn btn-light" href={p.href} target="_blank" rel="noopener noreferrer">
+        <a className="btn" href={p.href} target="_blank" rel="noopener noreferrer">
           See it live
         </a>
       </div>
 
       <div className="vs-desk">
         <div className="vs-stage">
-        <motion.div className="vs-frame" initial={false} animate={{ aspectRatio: has("tall") ? 0.5625 : 1.7778, borderRadius: has("tall") ? 22 : 14 }} transition={spring}>
+        <motion.div className="vs-frame" initial={false} animate={{ aspectRatio: has("tall") ? 0.5625 : 1.7778, borderRadius: has("tall") ? 24 : 18 }} transition={spring}>
           <Image src="/viralstrips.webp" alt="The ViralStrips panda, asleep on a mossy log next to a laptop and a camera" fill sizes="(max-width: 900px) 92vw, 620px" className="vs-img" data-mood={has("mood")} data-tall={has("tall")} />
           <AnimatePresence>
             {has("caps") && (
@@ -77,6 +72,13 @@ function ViralStrips() {
           </AnimatePresence>
         </motion.div>
         </div>
+        <p className="note vs-reply" aria-live="polite">
+          <AnimatePresence mode="wait">
+            <motion.span key={last ?? "idle"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+              {last ? ASKS.find((a) => a.id === last)!.reply : "The panda is asleep, but it's listening."}
+            </motion.span>
+          </AnimatePresence>
+        </p>
         <div className="vs-tape" aria-hidden>
           {TAPE.map((w, i) => {
             const dull = i % 2 === 1;
@@ -115,7 +117,7 @@ function Frame({ item, onOpen, id }: { item: Shelf; onOpen: () => void; id: stri
         my.set(0);
       }}
     >
-      <motion.span className="frame-art" layoutId={`${id}-${item.title}`} style={{ rotateX: rx, rotateY: ry, transformPerspective: 900, borderRadius: 10 }} whileHover={{ y: -8 }} transition={spring}>
+      <motion.span className="frame-art" layoutId={`${id}-${item.title}`} style={{ rotateX: rx, rotateY: ry, transformPerspective: 900, borderRadius: 14 }} whileHover={{ y: -8 }} transition={spring}>
         <Image src={p.image} alt="" fill sizes="(max-width: 700px) 78vw, 34vw" />
       </motion.span>
       <span className="frame-plate">
@@ -153,7 +155,7 @@ function Story({ item, onClose, id }: { item: Shelf; onClose: () => void; id: st
     <div className="story-wrap" role="dialog" aria-modal="true" aria-label={item.title}>
       <motion.div className="story-back" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <div className="story">
-        <motion.div className="story-art" layoutId={`${id}-${item.title}`} transition={spring} style={{ borderRadius: 18 }}>
+        <motion.div className="story-art" layoutId={`${id}-${item.title}`} transition={spring} style={{ borderRadius: 22 }}>
           <Image src={p.image} alt={`${item.title} on screen`} fill sizes="(max-width: 900px) 94vw, 760px" />
         </motion.div>
         <motion.div className="story-say" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12 } }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>
@@ -180,12 +182,9 @@ export default function Things() {
   const item = SHELF.find((s) => s.title === open);
   return (
     <section className="things wrap" id="things" data-scene="things">
-      <div className="things-head">
-        <RiseText text="Things I've made" />
-        <Settle>
-          <p className="body">Some are my own, some are for clients. The newest one is asleep below.</p>
-        </Settle>
-      </div>
+      <Head title="Things I've made.">
+        Products I designed, built and put in front of real people. Some are mine, some are for clients.
+      </Head>
       <ViralStrips />
       {[SHELF.slice(0, 4), SHELF.slice(4)].map((row, i) => (
         <Settle className="ledge" key={i}>

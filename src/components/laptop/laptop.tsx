@@ -95,11 +95,11 @@ export default function Laptop() {
       renderer.shadowMap.type = T.PCFShadowMap;
       renderer.setPixelRatio(min(devicePixelRatio || 1, 2));
       const scene = new T.Scene();
-      const { key, rim, env } = studio(renderer, scene);
+      const { key, rim, env } = await studio(renderer, scene);
       key.position.set(-3.2, 6, 4.5);
       Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 });
       key.shadow.mapSize.set(2048, 2048);
-      key.shadow.radius = 9;
+      key.shadow.radius = 12;
       key.shadow.normalBias = 0.03;
       key.intensity = 1.7;
       rim.intensity = 0.9;
@@ -108,11 +108,29 @@ export default function Laptop() {
       const mac = await buildLaptop(ratio, font);
       if (dead) return renderer.dispose();
       scene.add(mac.root);
-      const floor = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ opacity: 0.16, color: 0x2b0614 }));
+      const floor = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ opacity: 0.2, color: 0x0c0b0e }));
       floor.rotation.x = -PI / 2;
       floor.position.y = -0.112;
       floor.receiveShadow = true;
       scene.add(floor);
+      // The soft dark edge where metal meets the desk.
+      const pool = document.createElement("canvas");
+      pool.width = pool.height = 512;
+      const ink = pool.getContext("2d")!;
+      ink.shadowColor = "#000";
+      ink.shadowOffsetX = 1024; // only the shadow lands on the canvas
+      for (const [grow, blur, alpha] of [[0, 90, 0.26], [4, 34, 0.32], [6, 12, 0.34]] as const) {
+        ink.globalAlpha = alpha;
+        ink.shadowBlur = blur;
+        ink.fillRect(-1024 + 112 - grow, 112 - grow, 288 + grow * 2, 288 + grow * 2);
+      }
+      const ground = new T.Mesh(
+        new T.PlaneGeometry((mac.W * 512) / 288, (mac.D * 512) / 288),
+        new T.MeshBasicMaterial({ map: new T.CanvasTexture(pool), transparent: true, depthWrite: false, toneMapped: false }),
+      );
+      ground.rotation.x = -PI / 2;
+      ground.position.set(0.04, -0.111, mac.D / 2 + 0.05);
+      scene.add(ground);
       const spill = new T.PointLight(0xffffff, 0, 5, 1.2);
       scene.add(spill);
 
@@ -175,7 +193,7 @@ export default function Laptop() {
 
         const wake = outSoft(clamp01((p - 0.20) / 0.26));
         spill.position.set(0, 0.75, 0.75);
-        spill.intensity = wake * 1.5;
+        spill.intensity = wake * 0.5;
 
         // Project the page. PlaneGeometry's +Y points away from the hinge.
         const pts = ([[-1, 1], [1, 1], [1, -1], [-1, -1]] as const).map(([sx, sy]): [number, number] => {
@@ -281,7 +299,7 @@ export default function Laptop() {
       {run === "closed" && (
         <div className="laptop-bye">
           <p>That&apos;s me. Thanks for visiting.</p>
-          <button type="button" onClick={reopen} autoFocus>
+          <button type="button" className="btn" onClick={reopen} autoFocus>
             Open it again
           </button>
         </div>

@@ -10,12 +10,14 @@ export const LINES: Record<string, string[]> = {
   ],
   road: [
     "Keep scrolling. My legs run on it.",
-    ">Slides were a bad choice for this walk.",
+    ">White shoes were a bad choice for this walk.",
   ],
-  lumos: [
-    "Try both. The second one is mine.",
-    ">Half a second is longer than you think.",
-    "Nobody notices a pause that isn't there.",
+  me: [
+    "The time on that clock is real. Go check.",
+    ">Left. No, right. Okay, left.",
+    "Read the red ink. That's the important part.",
+    ">Half past one is basically morning.",
+    "If it breaks, call me. It's written there.",
   ],
   things: [
     "Tell it what to do. It listens better than I do.",
@@ -32,12 +34,12 @@ export const LINES: Record<string, string[]> = {
 };
 
 export const ROAD_LINES = [
-  "This is Dumka. Home.",
-  ">Too much homework around here.",
-  "Four years, one degree, many side projects.",
-  "First job. I built the whole thing myself.",
+  ">One more video, then I sleep. I did not sleep.",
+  "I want to know why it works. Not just that it works.",
+  "Somebody had to decide. I put my hand up.",
   "I like making the pieces other people build with.",
-  "Three doors, one hotel. Try the handles.",
+  "Three doors. Try the handles.",
+  ">Still tinkering. Better tools now.",
 ];
 
 type Beat = { heat: number; for: number; say?: string; end?: "win" | "lose" };

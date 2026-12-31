@@ -10,6 +10,7 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   Quaternion,
+  RepeatWrapping,
   Shape,
   ExtrudeGeometry,
   SRGBColorSpace,
@@ -89,7 +90,7 @@ function dieCut(ctx: CanvasRenderingContext2D, draw: (c: CanvasRenderingContext2
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate((turn * Math.PI) / 180);
-  ctx.shadowColor = "rgba(30,8,18,.10)";
+  ctx.shadowColor = "rgba(20,19,24,.16)";
   ctx.shadowBlur = 5;
   for (let i = 0; i < 28; i++) {
     const t = (i / 28) * Math.PI * 2;
@@ -109,15 +110,15 @@ async function stickerSheet(ratio: number, font: string) {
   const icons = await Promise.all(STICKERS.map(([src]) => load(`/Techicons/${src}.svg`)));
   await document.fonts?.ready;
 
-  const words = (text: string, x: number, y: number, px: number, turn: number, bg: string, fg: string, wide = "125%") => {
+  const words = (text: string, x: number, y: number, px: number, turn: number, bg: string, fg: string, wide = "100%") => {
     ctx.save();
-    ctx.font = `800 ${px}px ${font}`;
-    ctx.fontStretch = wide === "125%" ? "expanded" : "condensed";
+    ctx.font = `650 ${px}px ${font}`;
+    ctx.fontStretch = wide === "100%" ? "normal" : "condensed";
     const w = ctx.measureText(text).width + px * 0.9;
     const h = px * 1.42;
     ctx.translate(x * W, y * H);
     ctx.rotate((turn * Math.PI) / 180);
-    ctx.shadowColor = "rgba(30,8,18,.14)";
+    ctx.shadowColor = "rgba(20,19,24,.18)";
     ctx.shadowBlur = 8;
     ctx.fillStyle = "#fff";
     ctx.beginPath();
@@ -140,13 +141,30 @@ async function stickerSheet(ratio: number, font: string) {
     if (!im) return;
     dieCut(ctx, (g) => g.drawImage(im, -size / 2, -size / 2, size, size), x * W, y * H, size, turn);
   });
-  words("GG", 0.60, 0.17, 96, -6, "#ffc21a", "#1a0a12");
-  words("Dumka 0 km", 0.505, 0.835, 62, 4, "#ffffff", "#1a0a12");
-  words("one more match", 0.545, 0.475, 88, -7, "#7a1018", "#ffffff", "75%");
+  words("GG", 0.60, 0.17, 88, -6, "#141318", "#ffffff");
+  words("Dumka 0 km", 0.505, 0.835, 56, 4, "#ffffff", "#141318");
+  words("one more match", 0.545, 0.475, 80, -7, "#a5161f", "#ffffff", "75%");
 
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
+  return t;
+}
+
+/** Bead-blasted metal: the faintest random grain, never a flat colour. */
+function grain() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  const px = g.createImageData(256, 256);
+  for (let i = 0; i < px.data.length; i += 4) {
+    px.data[i] = px.data[i + 1] = px.data[i + 2] = 118 + Math.random() * 20;
+    px.data[i + 3] = 255;
+  }
+  g.putImageData(px, 0, 0);
+  const t = new CanvasTexture(c);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.repeat.setScalar(3);
   return t;
 }
 
@@ -161,8 +179,8 @@ export async function buildLaptop(ratio: number, font: string) {
   const T = 0.10;
   const LT = 0.055;
 
-  const alu = new MeshPhysicalMaterial({ color: 0xd9d8de, metalness: 0.55, roughness: 0.42, envMapIntensity: 1.1 });
-  const dark = new MeshStandardMaterial({ color: 0x121115, roughness: 0.45 });
+  const alu = new MeshStandardMaterial({ color: 0xd2d1d5, metalness: 1, roughness: 0.4, envMapIntensity: 1.35, bumpMap: grain(), bumpScale: 0.25 });
+  const dark = new MeshPhysicalMaterial({ color: 0x08080a, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.7 });
   const root = new Group();
 
   const base = new Mesh(slab(W, D, T, 0.13), alu);
@@ -173,14 +191,14 @@ export async function buildLaptop(ratio: number, font: string) {
   // Keyboard well and keys
   const kw = W * 0.86;
   const kd = D * 0.44;
-  const well = new Mesh(sheet(kw, kd, 0.05), new MeshStandardMaterial({ color: 0x2a282e, roughness: 0.7 }));
+  const well = new Mesh(sheet(kw, kd, 0.05), new MeshStandardMaterial({ color: 0x141317, roughness: 0.62 }));
   well.position.set(0, 0.0012, D * 0.31);
   well.receiveShadow = true;
   root.add(well);
   const rows = [14, 14, 13, 12, 9];
   const gap = 0.028;
   const kh = (kd - gap * 6) / 5;
-  const keys = new InstancedMesh(new RoundedBoxGeometry(1, 0.028, kh, 2, 0.008), new MeshStandardMaterial({ color: 0x17161a, roughness: 0.6 }), rows.reduce((a, b) => a + b));
+  const keys = new InstancedMesh(new RoundedBoxGeometry(1, 0.030, kh, 4, 0.013), new MeshStandardMaterial({ color: 0x0c0c0f, roughness: 0.52 }), rows.reduce((a, b) => a + b));
   const m = new Matrix4();
   const q = new Quaternion();
   let k = 0;
@@ -195,12 +213,12 @@ export async function buildLaptop(ratio: number, font: string) {
       x += w + gap;
     }
   });
-  keys.receiveShadow = true;
+  keys.castShadow = keys.receiveShadow = true;
   root.add(keys);
-  const pad = new Mesh(sheet(W * 0.40, D * 0.30, 0.06), new MeshPhysicalMaterial({ color: 0xcfced5, metalness: 0.4, roughness: 0.34 }));
+  const pad = new Mesh(sheet(W * 0.40, D * 0.30, 0.06), new MeshStandardMaterial({ color: 0xc4c4ca, metalness: 1, roughness: 0.27, envMapIntensity: 1.2 }));
   pad.position.set(0, 0.0012, D * 0.755);
   root.add(pad);
-  const notch = new Mesh(new RoundedBoxGeometry(W * 0.16, 0.03, 0.05, 3, 0.012), new MeshStandardMaterial({ color: 0xa9a8b0, metalness: 0.5, roughness: 0.4 }));
+  const notch = new Mesh(new RoundedBoxGeometry(W * 0.16, 0.03, 0.05, 3, 0.012), new MeshStandardMaterial({ color: 0x98989f, metalness: 1, roughness: 0.42 }));
   notch.position.set(0, -0.004, D - 0.004);
   root.add(notch);
   const hinge = new Mesh(new RoundedBoxGeometry(W * 0.80, 0.05, 0.06, 3, 0.024), dark);
@@ -214,7 +232,7 @@ export async function buildLaptop(ratio: number, font: string) {
   shell.position.set(0, LT / 2, D / 2);
   shell.castShadow = true;
   lid.add(shell);
-  const art = new Mesh(sheet(W, D, 0.13), new MeshPhysicalMaterial({ map: await stickerSheet(W / D, font), transparent: true, roughness: 0.32, clearcoat: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const art = new Mesh(sheet(W, D, 0.13), new MeshPhysicalMaterial({ map: await stickerSheet(W / D, font), transparent: true, roughness: 0.6, envMapIntensity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }));
   art.position.set(0, LT + 0.0012, D / 2);
   lid.add(art);
   const bezel = new Mesh(slab(W - 0.02, D - 0.02, 0.008, 0.12, 0.003), dark);
@@ -229,5 +247,5 @@ export async function buildLaptop(ratio: number, font: string) {
   lid.add(lens);
   root.add(lid);
 
-  return { root, lid, screen, SW, SH, D, chin };
+  return { root, lid, screen, SW, SH, W, D, chin };
 }

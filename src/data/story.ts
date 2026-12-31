@@ -1,66 +1,61 @@
-/** The road: one milestone stone per stop, told in the first person. */
+/** The road: one milestone per stop, told in the first person. About the person, not the job titles. */
 export type Stop = {
-  cap: string; // on the yellow cap
+  id: number; // which painted stone, see tools/props
   place: string;
-  hindi?: string;
   title: string;
   body: string;
-  prop?: "hills" | "books" | "stars" | "blocks" | "doors";
+  prop?: "books" | "diya" | "controls" | "doors";
 };
 
 export const ROAD: Stop[] = [
   {
-    cap: "0 km",
+    id: 0,
     place: "Dumka",
-    hindi: "दुमका",
-    title: "It starts in Dumka.",
-    body: "A small town in Jharkhand with low green hills all around it. Home.",
-    prop: "hills",
+    title: "It started with YouTube and a lot of tinkering.",
+    body: "No grand plan. I'd watch how something was made, take it apart, break it, and stay up until it worked again. I still do that.",
   },
   {
-    cap: "2020",
-    place: "Durgapur",
-    hindi: "दुर्गापुर",
-    title: "Then Durgapur, for school.",
-    body: "Two years at Delhi Public School, finishing my senior secondary.",
-  },
-  {
-    cap: "2022",
+    id: 2,
     place: "Asansol",
-    hindi: "आसनसोल",
-    title: "Four years in Asansol, learning how computers think.",
-    body: "Computer science at Asansol Engineering College. I learned the theory in class and the craft by shipping things nobody had asked for.",
+    title: "Then I fell for systems.",
+    body: "The screen is the small part. I got hooked on what sits behind it: how the pieces fit, what happens when one fails, and why the good ones stay quiet.",
     prop: "books",
   },
   {
-    cap: "2024",
+    id: 3,
     place: "Escenems",
-    title: "My first job was reading the stars.",
-    body: "At Escenems I built Vedic Rashi, an astrology app you can chat with. Conversations, reports, payments: I made it end to end and put it in people's hands.",
-    prop: "stars",
+    title: "I like being the one who decides.",
+    body: "My first job was an astrology app you could chat with, and it was mine end to end. What goes in, what stays out, when it's ready. Turns out I enjoy making that call.",
+    prop: "diya",
   },
   {
-    cap: "2025",
+    id: 4,
     place: "Asan",
-    title: "Then I made the pieces other people build with.",
-    body: "At Asan Innovators I worked on Asandev Nest: buttons, forms and screens designed once, so the whole team could move faster and still look like one product.",
-    prop: "blocks",
+    title: "Build it once. Build it right.",
+    body: "Here I made the pieces other people build with. One set of buttons, forms and screens, so nobody starts from zero and everything looks like it belongs together.",
+    prop: "controls",
   },
   {
-    cap: "2026",
+    id: 5,
     place: "Waegoo",
-    title: "One hotel, three doors.",
-    body: "Waegoo runs hotel bookings. The admin, the client and the partner each needed their own way in, so I built all three from scratch. Together they took 60% of the manual work off the team.",
+    title: "If I build it, I own it.",
+    body: "One hotel booking system, three doors: admins, clients and partners. I built all three from scratch, so nobody has to ask whose job it is when something breaks.",
     prop: "doors",
+  },
+  {
+    id: 6,
+    place: "Lumos Logic",
+    title: "Same habit, bigger machines.",
+    body: "Today I'm at Lumos Logic, working on an AI that picks up the phone and talks. Take it apart, understand it, make it better.",
   },
 ];
 
-export type Shelf = { title: string; line: string; story: string; wide?: boolean; focus?: string };
+export type Shelf = { title: string; line: string; story: string; wide?: boolean };
 
 /** How each project is told on the shelf. Links and images come from resume.tsx. */
 export const SHELF: Shelf[] = [
-  { title: "Samvad AI", wide: true, line: "Sits in your meetings so you can listen.", story: "Samvad means conversation. It joins your Zoom, Meet or Teams call, takes the notes, and turns “we should do this” into a task in the tool your team already uses. It was my first product." },
-  { title: "CheatMaker", line: "A whole syllabus on one page.", story: "For the night before the exam. Paste the syllabus and it finds what matters, then lays it out as a cheat sheet you can print. More than 10,000 people use it in a month." },
+  { title: "CheatMaker", wide: true, line: "A whole syllabus on one page. Used by 10,000+ people in a month.", story: "For the night before the exam. Paste the syllabus and it finds what matters, then lays it out as a cheat sheet you can print. More than 10,000 people use it in a month." },
+  { title: "Samvad AI", line: "Sits in your meetings so you can listen.", story: "Samvad means conversation. It joins your Zoom, Meet or Teams call, takes the notes, and turns “we should do this” into a task in the tool your team already uses. It was my first product." },
   { title: "Playlix", line: "Turns a YouTube playlist into a course.", story: "Everyone has a “learn this someday” playlist. Playlix gives it chapters, remembers where you stopped, and tells you what to watch next." },
   { title: "Versera Media", wide: true, line: "A loud website for a creator agency.", story: "Versera Media pairs brands with regional creators. The site had to be as loud as the people on it, so I went big on type and motion." },
   { title: "Seolytics", wide: true, line: "Tells you why Google ignores you.", story: "Give it a web address and it comes back with a plain list of what to fix." },

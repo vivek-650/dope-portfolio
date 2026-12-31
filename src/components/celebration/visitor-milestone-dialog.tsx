@@ -26,7 +26,7 @@ export default function VisitorMilestone() {
         timer = window.setTimeout(() => {
           const x = mini.x > 0 ? mini.x / innerWidth : 0.5;
           const y = mini.y > 0 ? Math.min(0.9, mini.y / innerHeight - 0.12) : 0.7;
-          confetti({ particleCount: 110, spread: 75, startVelocity: 46, origin: { x, y }, colors: ["#ffc21a", "#7a1018", "#1a0a12", "#ffffff"], disableForReducedMotion: true, zIndex: 65 });
+          confetti({ particleCount: 110, spread: 75, startVelocity: 46, origin: { x, y }, colors: ["#a5161f", "#141318", "#f2b632", "#d8d6dc"], disableForReducedMotion: true, zIndex: 65 });
           tellMini({ say: `You're visitor number ${new Intl.NumberFormat("en-IN").format(visitors)}. That calls for confetti.`, act: "cheer" });
         }, 7000);
       } catch {

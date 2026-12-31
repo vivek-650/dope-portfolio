@@ -10,26 +10,23 @@ const LINKS = [
   { href: "/#story", label: "Story" },
   { href: "/#things", label: "Things" },
   { href: "/#games", label: "Games" },
-  { href: "/#hi", label: "Say hi" },
 ] as const;
 
 export default function Navbar() {
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
-  const [away, setAway] = useState(false);
   const [over, setOver] = useState<string | null>(null);
   const home = usePathname() === "/";
 
   useMotionValueEvent(scrollY, "change", (y) => {
     const before = scrollY.getPrevious() ?? 0;
-    setAway(y > 40);
     if (Math.abs(y - before) > 3) setHidden(y > before && y > 160);
   });
 
   return (
-    <motion.header className="nav" data-away={away} animate={{ y: hidden ? "-110%" : "0%" }} transition={{ type: "spring", stiffness: 380, damping: 38 }}>
+    <motion.header className="nav" animate={{ y: hidden ? "-120%" : "0%" }} transition={{ type: "spring", stiffness: 380, damping: 38 }}>
       <Link href="/" className="nav-name" aria-label="Vivek Anand, home">
-        {home ? "Vivek" : "← Vivek"}
+        {!home && <span aria-hidden>←</span>}Vivek<span className="nav-last"> Anand</span>
       </Link>
       <nav aria-label="Main" onPointerLeave={() => setOver(null)}>
         {LINKS.map((l) => (
@@ -38,8 +35,11 @@ export default function Navbar() {
             <span>{l.label}</span>
           </Link>
         ))}
-        <ModeToggle />
+        <Link href="/#hi" className="nav-hi">
+          Say hi
+        </Link>
       </nav>
+      <ModeToggle />
     </motion.header>
   );
 }

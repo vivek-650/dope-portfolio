@@ -55,7 +55,7 @@ export default function Match({ onDone }: PlayProps) {
           </label>
         ))}
         <div className="match-do">
-          <button type="button" className="btn btn-sun" onClick={submit} disabled={done}>
+          <button type="button" className="btn btn-go" onClick={submit} disabled={done}>
             That&apos;s him
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => setHint(true)} disabled={hint || done}>

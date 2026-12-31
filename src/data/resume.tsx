@@ -8,7 +8,7 @@ export const DATA = {
   location: "Dumka, Jharkhand, India",
   locationLink: "https://maps.google.com/?q=Dumka%2C+Jharkhand%2C+India",
   description:
-    "Vivek Anand makes software and keeps playing with it until it feels right. This is the story so far.",
+    "Vivek Anand loves building systems and owning every decision in them. The products, the startup, the games, and the person behind them.",
   summary:
     "I build software end-to-end, with a focus on structure, clarity, and how they actually feel to use.\n\nIn startup teams, I have architected frontend systems from scratch, shipped multi-dashboard products, and optimized performance for scale and reliability.\n\nRecently, I have built my first SaaS product, Samvad AI, an AI meeting assistant that auto-joins calls to generate structured summaries and action plans.\n\n Also I love to play games and watch web series.",
   avatarUrl: "/me.png",
@@ -394,8 +394,8 @@ export const DATA = {
 } as const;
 
 export const WORK_STATUS = {
-  working: { label: "Now", className: "bg-sun text-black" },
-  recent: { label: "Recent", className: "bg-wine text-white" },
+  working: { label: "Now", className: "bg-red text-paper" },
+  recent: { label: "Recent", className: "bg-muted text-foreground" },
 } as const;
 
 export function getWorkStatusBadge(index: number) {

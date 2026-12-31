@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { DATA } from "@/data/resume";
 import { INTRO_SCRIPT } from "@/lib/intro-script";
-import { cn } from "@/lib/utils";
 import { RootLayoutClient } from "./app-content";
 import "./globals.css";
 import "./site.css";
@@ -12,7 +11,7 @@ const baseUrl = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
   : "http://localhost:3000";
 
-const title = `${DATA.name}, design-minded engineer`;
+const title = `${DATA.name}. I love building systems.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
@@ -47,23 +46,14 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
-// Anek, by Ek Type in Mumbai. One family, three voices: wide for display,
-// normal for reading, narrow for the game lobby.
-const anek = localFont({
-  src: "../../public/fonts/AnekLatin.woff2",
-  variable: "--font-anek",
-  weight: "100 800",
+// Instrument Sans, by Rodrigo Fuenzalida and Jordan Egstad. One family for everything;
+// the big names also use its width axis.
+const text = localFont({
+  src: "../../public/fonts/InstrumentSans.woff2",
+  variable: "--font-text",
+  weight: "400 700",
   display: "swap",
-  declarations: [{ prop: "font-stretch", value: "75% 125%" }],
-});
-
-// Only the three town names on the milestones.
-const anekPlaces = localFont({
-  src: "../../public/fonts/AnekDevanagari-places.woff2",
-  variable: "--font-places",
-  weight: "700",
-  display: "swap",
-  preload: false,
+  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
 });
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -84,7 +74,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <html lang="en" className={cn(anek.variable, anekPlaces.variable)} suppressHydrationWarning>
+    <html lang="en" className={text.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
