@@ -1,18 +1,11 @@
-import BlurFade from "@/components/magicui/blur-fade";
-import LeaderboardClient from "@/components/games/leaderboard-client";
 import type { Metadata } from "next";
+import Leaderboard from "@/components/arcade/leaderboard";
 
 export const metadata: Metadata = {
-  title: "AimLab Leaderboard",
-  description: "Top 10 AimLab scores.",
+  title: "Aim, top players",
+  description: "The ten best scores so far.",
 };
 
-export default function AimLabLeaderboardPage() {
-  return (
-    <main className="min-h-dvh pt-2">
-      <BlurFade delay={0.04}>
-        <LeaderboardClient gameType="aimlab" />
-      </BlurFade>
-    </main>
-  );
+export default function Page() {
+  return <Leaderboard game="aimlab" />;
 }

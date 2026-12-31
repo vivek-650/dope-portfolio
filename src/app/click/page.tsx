@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import GamePage from "@/components/arcade/game-page";
 
 export const metadata: Metadata = {
-  title: "AimLab Game",
-  description: "Redirects to AimLab precision game.",
+  title: "Tap, a game by Vivek Anand",
+  description: "Five seconds, one button.",
 };
 
-export default function ClickGamePage() {
-  redirect("/aimlab");
+export default function Page() {
+  return <GamePage game="click" />;
 }

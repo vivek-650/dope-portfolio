@@ -1,18 +1,11 @@
-import BlurFade from "@/components/magicui/blur-fade";
-import TypingGame from "@/components/games/typing-game";
 import type { Metadata } from "next";
+import GamePage from "@/components/arcade/game-page";
 
 export const metadata: Metadata = {
-  title: "Typing Speed Game",
-  description: "Type the phrase quickly and accurately to climb the leaderboard.",
+  title: "Type, a game by Vivek Anand",
+  description: "Type one sentence as fast and as clean as you can.",
 };
 
-export default function TypingGamePage() {
-  return (
-    <main className="min-h-dvh pt-2">
-      <BlurFade delay={0.04}>
-        <TypingGame />
-      </BlurFade>
-    </main>
-  );
+export default function Page() {
+  return <GamePage game="typing" />;
 }

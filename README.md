@@ -1,20 +1,30 @@
 # Vivek Anand Portfolio
 
-A production-grade personal portfolio built with Next.js, designed to feel playful, fast, and intentional.
+A portfolio that tells a story instead of listing one. It opens as a half-closed laptop on a white desk; the lid lifts, the site is on its screen, and the camera walks in until the screen is the page. A small 3D Vivek lives inside.
 
-This codebase combines a clean developer portfolio experience with interactive mini-games, analytics-backed insights, and content-driven blogging.
+## What's in it
 
-## Highlights
+- **The film** ([src/components/laptop](./src/components/laptop)): a WebGL laptop with the real, live page projected onto its lid, so there is no cut. Any scroll, key or tap hurries it along. "Close the laptop" in the footer plays it backwards. Skipped for reduced motion, deep links and browsers without WebGL2.
+- **The little man** ([src/components/mini](./src/components/mini)): walks, talks, thinks, fixes his glasses, can be poked and picked up, and sometimes sits cross-legged with his headphones on and plays a match in four-finger claw. What he says is in [lines.ts](./src/components/mini/lines.ts). Any element with `data-perch="<scene>"` is a floor he can stand on.
+- **The story**: a road with highway milestones, from [src/data/story.ts](./src/data/story.ts). Work, projects and links come from [src/data/resume.tsx](./src/data/resume.tsx).
+- **Four games on one big phone** ([src/components/arcade](./src/components/arcade)): Aim, Type, Match and Tap, with shared leaderboards.
+- Blog in MDX, Umami visitor count, light and dark (it's a lamp).
 
-- Modern app architecture with Next.js App Router and TypeScript
-- Data-first profile content powered by [src/data/resume.tsx](./src/data/resume.tsx)
-- Blog powered by MDX content collections
-- Three interactive games with persistent leaderboards:
-  - Click game
-  - Typing game
-  - AimLab-inspired reflex game
-- Umami analytics integration with lifetime visitor counter in footer
-- Responsive, theme-aware UI with polished motion and dark-default presentation
+## Type
+
+[Anek](https://github.com/EkType/Anek) by Ek Type, Mumbai, under the SIL Open Font License 1.1. One family: wide for display, normal for reading, condensed inside the games. The Devanagari file holds only the town names on the milestones, so a new town needs a new subset.
+
+## Rebuilding the 3D model
+
+The figure is sculpted in code, so his hair, beard, shirt and colours are numbers in [tools/mini-vivek/build.py](./tools/mini-vivek/build.py):
+
+```bash
+pip install numpy scipy scikit-image trimesh fast-simplification
+python tools/mini-vivek/build.py /tmp/vivek-raw.glb
+npx gltfpack -i /tmp/vivek-raw.glb -o public/models/vivek.glb -cc -kn -km -vp 14 -vn 10 -vc 8
+```
+
+Glasses, eyes, mouths and the phone are built at runtime in [figure.ts](./src/components/mini/figure.ts).
 
 ## Tech Stack
 
@@ -22,8 +32,8 @@ This codebase combines a clean developer portfolio experience with interactive m
 - React 19
 - TypeScript
 - Tailwind CSS 4
-- shadcn/ui + Radix primitives
 - Motion
+- three.js
 - Neon Postgres (`@neondatabase/serverless`)
 - Umami Analytics
 
@@ -31,12 +41,15 @@ This codebase combines a clean developer portfolio experience with interactive m
 
 - Home: `/`
 - Work: `/work`
+- Projects: `/projects`
 - Resume: `/resume`
 - Blog: `/blog`
 - AimLab: `/aimlab`
 - AimLab Leaderboard: `/aimlab/leaderboard`
 - Click: `/click`
 - Click Leaderboard: `/click/leaderboard`
+- Match: `/color-match`
+- Match Leaderboard: `/color-match/leaderboard`
 - Typing: `/typing`
 - Typing Leaderboard: `/typing/leaderboard`
 
@@ -102,6 +115,7 @@ Accepted `gameType` values:
 - `click`
 - `typing`
 - `aimlab`
+- `colormatch`
 
 Payload fields vary by game and are validated server-side (`score`, `wpm`, `accuracy`, `durationMs`).
 
@@ -112,6 +126,7 @@ Accepted `game` query values:
 - `click`
 - `typing`
 - `aimlab`
+- `colormatch`
 
 Returns top 10 entries per game strategy. If not enough records exist, the API pads with synthetic entries for fuller UX.
 

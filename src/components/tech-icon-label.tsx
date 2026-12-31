@@ -19,13 +19,13 @@ const TECH_ICON_MAP: Record<string, string> = {
   "mongodb": "/Techicons/mongodb/mongodb-original.svg",
   "mysql": "/Techicons/mysql/mysql-original.svg",
   "supabase": "/Techicons/supabase/supabase-original.svg",
-  "neondb": "/Techicons/postgresql/postgresql-original.svg",
+  "neondb": FALLBACK_ICON,
   "prisma": "/Techicons/prisma/prisma-original.svg",
   "mongoose": "/Techicons/mongoose/mongoose-original.svg",
   "langchain": FALLBACK_ICON,
   "langgraph": FALLBACK_ICON,
-  "openai": "/Techicons/openapi/openapi-original.svg",
-  "openai apis": "/Techicons/openapi/openapi-original.svg",
+  "openai": FALLBACK_ICON,
+  "openai apis": FALLBACK_ICON,
   "rag pipelines": FALLBACK_ICON,
   "qdrant": FALLBACK_ICON,
   "pinecone": FALLBACK_ICON,
@@ -37,13 +37,17 @@ const TECH_ICON_MAP: Record<string, string> = {
   "firebase": "/Techicons/firebase/firebase-original.svg",
   "clerk": FALLBACK_ICON,
   "postman": "/Techicons/postman/postman-original.svg",
-  "microsoft clarity": "/Techicons/clarity/clarity-original.svg",
+  "microsoft clarity": FALLBACK_ICON,
   "rest apis": "/Techicons/openapi/openapi-original.svg",
   "pwa": FALLBACK_ICON,
 };
 
 export function getTechIconPath(tech: string): string {
   return TECH_ICON_MAP[tech.toLowerCase().trim()] ?? FALLBACK_ICON;
+}
+
+export function hasTechIcon(tech: string): boolean {
+  return getTechIconPath(tech) !== FALLBACK_ICON;
 }
 
 type TechIconLabelProps = {
