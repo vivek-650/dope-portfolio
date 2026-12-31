@@ -20,7 +20,7 @@ export default function WorkPage() {
             const tools: readonly string[] = w.technologies;
             return (
               <li key={w.company}>
-                <p className="jobs-when">{w.start ? `${w.start} to ${w.end}` : w.end}</p>
+                <p className="jobs-when">{w.start} to {w.end}</p>
                 <div>
                   <h2>
                     {w.company}
