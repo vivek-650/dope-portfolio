@@ -136,7 +136,7 @@ export const DATA = {
       location: "India",
       title: "Full Stack Developer Intern",
       logoUrl: "",
-      start: "",
+      start: "Sept 2026",
       end: "Present",
       technologies: [],
       description:
