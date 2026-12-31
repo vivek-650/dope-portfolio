@@ -17,7 +17,7 @@ const CLOSE_DELAY_MS = 150;
 const CARD_WIDTH = 320;
 const VIEWPORT_MARGIN = 16;
 
-type CardPosition = { top: number; left: number };
+type CardPosition = { top?: number; bottom?: number; left: number };
 
 function useCardInteraction() {
   const [open, setOpen] = useState(false);
@@ -47,7 +47,9 @@ function useCardInteraction() {
       window.innerWidth - CARD_WIDTH - VIEWPORT_MARGIN
     );
 
-    setPosition({ top: rect.bottom + 10, left });
+    // Open upwards when there is no room below.
+    const above = window.innerHeight - rect.bottom < 300;
+    setPosition(above ? { bottom: window.innerHeight - rect.top + 10, left } : { top: rect.bottom + 10, left });
   };
 
   const openNow = () => {
@@ -305,7 +307,6 @@ export default function SocialProfileCard({ profile, href, label, className, chi
         rel="noopener noreferrer"
         aria-label={label}
         aria-expanded={open}
-        title={label}
         className={cn(className)}
         onClick={handleTriggerClick}
         {...hoverHandlers}
@@ -319,7 +320,7 @@ export default function SocialProfileCard({ profile, href, label, className, chi
             <div
               ref={cardRef}
               role="dialog"
-              style={{ position: "fixed", top: position.top, left: position.left, width: CARD_WIDTH }}
+              style={{ position: "fixed", ...position, width: CARD_WIDTH }}
               className="z-50 max-w-[calc(100vw-2rem)] animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)]"
               {...contentHoverHandlers}
             >

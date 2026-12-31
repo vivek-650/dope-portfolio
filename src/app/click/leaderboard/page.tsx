@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import Leaderboard from "@/components/arcade/leaderboard";
 
 export const metadata: Metadata = {
-  title: "AimLab Leaderboard",
-  description: "Redirects to AimLab leaderboard.",
+  title: "Tap, top players",
+  description: "The ten best scores so far.",
 };
 
-export default function ClickLeaderboardPage() {
-  redirect("/aimlab/leaderboard");
+export default function Page() {
+  return <Leaderboard game="click" />;
 }

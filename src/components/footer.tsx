@@ -1,80 +1,44 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { setPhase } from "@/lib/stage";
 
-type VisitorsResponse = {
-  success?: boolean;
-  visitors?: number | null;
-};
+type VisitorsResponse = { success?: boolean; visitors?: number | null };
 
-function formatVisitors(value: number | null): string {
-  if (value === null) {
-    return "--";
-  }
-
-  return new Intl.NumberFormat("en-US").format(value);
-}
-
-export default function Footer() {
-  const [visitors, setVisitors] = useState<number | null>(8579);
+/** `closable` adds the ending: the page folds back into the laptop. */
+export default function Footer({ closable = false }: { closable?: boolean }) {
+  const [visitors, setVisitors] = useState(8579);
 
   useEffect(() => {
-    let isMounted = true;
-    let retryTimer: number | undefined;
-    let attempt = 0;
-
-    const loadVisitors = async () => {
+    let mounted = true;
+    let timer: number | undefined;
+    const load = async (attempt = 0) => {
       try {
-        const response = await fetch("/api/analytics/umami/visitors", {
-          method: "GET",
-          cache: "no-store",
-        });
-
-        if (!response.ok) {
-          return;
-        }
-
-        const data = (await response.json()) as VisitorsResponse;
-
-        if (isMounted && typeof data.visitors === "number") {
-          setVisitors(data.visitors);
-          return;
-        }
-
-        if (isMounted && attempt < 3) {
-          attempt += 1;
-          retryTimer = window.setTimeout(() => {
-            void loadVisitors();
-          }, 1200 * attempt);
-        }
+        const res = await fetch("/api/analytics/umami/visitors", { cache: "no-store" });
+        const data = res.ok ? ((await res.json()) as VisitorsResponse) : null;
+        if (!mounted) return;
+        if (typeof data?.visitors === "number") return setVisitors(data.visitors);
       } catch {
-        if (isMounted && attempt < 3) {
-          attempt += 1;
-          retryTimer = window.setTimeout(() => {
-            void loadVisitors();
-          }, 1200 * attempt);
-        }
+        // Analytics being down is not the visitor's problem.
       }
+      if (mounted && attempt < 3) timer = window.setTimeout(() => void load(attempt + 1), 1200 * (attempt + 1));
     };
-
-    void loadVisitors();
-
+    void load();
     return () => {
-      isMounted = false;
-      if (retryTimer !== undefined) {
-        window.clearTimeout(retryTimer);
-      }
+      mounted = false;
+      window.clearTimeout(timer);
     };
   }, []);
 
-  const visitorText = useMemo(() => formatVisitors(visitors), [visitors]);
-
   return (
-    <footer className="mt-10 border-t border-border/50 pt-5 text-xs text-muted-foreground">
-      <div className="flex items-center justify-between gap-3">
-        <span>© {new Date().getFullYear()} Vivek Anand. All rights reserved.</span>
-        <span aria-live="polite">Lifetime visitors: {visitorText}</span>
-      </div>
+    <footer className="foot">
+      <span>© {new Date().getFullYear()} Vivek Anand</span>
+      <span>{new Intl.NumberFormat("en-IN").format(visitors)} people have stopped by</span>
+      {closable && (
+        <button type="button" className="btn" onClick={() => setPhase("closing")}>
+          Close the laptop
+        </button>
+      )}
     </footer>
   );
 }

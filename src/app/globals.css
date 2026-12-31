@@ -5,6 +5,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-wine: var(--wine);
+  --color-sun: var(--sun);
+  --font-sans: var(--font-anek);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -27,120 +33,98 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --animate-rippling: rippling var(--duration) ease-out;
-  @keyframes rippling {
-  0% {
-    opacity: 1;
-    }
-  100% {
-    transform: scale(2);
-    opacity: 0;
-    }
-  }
 }
 
+
+/* White room, near-black ink with a little wine in it, the deep red behind him in his photo,
+   and the yellow off a highway milestone. Nothing else. */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --paper: #ffffff;
+  --ink: #1a0a12;
+  --soft: #6b5c64;
+  --line: #1a0a1222;
+  --wash: #1a0a120a;
+  --wine: #7a1018;
+  --sun: #ffc21a;
+  --night: #140a0f;
+  --gutter: clamp(20px, 3.4vw, 60px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --radius: 0.75rem;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--wash);
+  --secondary-foreground: var(--ink);
+  --muted: #1a0a120d;
+  --muted-foreground: var(--soft);
+  --accent: #1a0a120d;
+  --accent-foreground: var(--ink);
+  --destructive: #b3261e;
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--wine);
 }
 
 .dark {
-  --background: oklch(0.18 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --paper: #160a10;
+  --ink: #fdf1f4;
+  --soft: #b7a3ab;
+  --line: #fdf1f426;
+  --wash: #fdf1f40d;
+  --wine: #ef6f66;
+  --muted: #fdf1f414;
+  --accent: #fdf1f414;
+  --destructive: #ff8a80;
+  color-scheme: dark;
 }
 
 @layer base {
   * {
     @apply border-border;
   }
-
+  html {
+    background: var(--paper);
+    -webkit-text-size-adjust: 100%;
+  }
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
     }
   }
-
   body {
-    @apply bg-background text-foreground;
-    --font-mono: var(--font-sans);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-anek), system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+    font-weight: 430;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+    overflow-x: clip;
   }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-serif) !important;
-    font-weight: 400 !important;
-    font-synthesis-weight: none;
+  h1, h2, h3 {
+    font-weight: 700;
+    font-stretch: 108%;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  button { cursor: pointer; }
+  a, button, input { -webkit-tap-highlight-color: transparent; }
+  :focus-visible {
+    outline: 3px solid var(--wine);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--sun);
+    color: #1a0a12;
   }
 
   /* Shiki dual theme support */
@@ -169,35 +153,36 @@
   }
 
   .prose h1 {
-    @apply text-2xl! font-semibold! tracking-tight! leading-tight!;
+    @apply text-2xl! leading-tight!;
   }
 
   .prose h2 {
-    @apply text-xl! font-semibold! tracking-tight! leading-tight!;
+    @apply text-xl! leading-tight!;
   }
 
   .prose h3 {
-    @apply text-lg! font-semibold! tracking-tight! leading-tight!;
+    @apply text-lg! leading-tight!;
   }
 
   .prose h4 {
-    @apply text-base! font-medium! tracking-tight! leading-tight!;
+    @apply text-base! leading-tight!;
   }
 
   .prose h5 {
-    @apply text-base! font-medium! tracking-tight! leading-tight!;
+    @apply text-base! leading-tight!;
   }
 
   .prose h6 {
-    @apply text-base! font-medium! tracking-tight! leading-tight!;
+    @apply text-base! leading-tight!;
   }
 
   .prose a {
-    @apply text-primary underline underline-offset-4;
+    color: inherit;
+    text-underline-offset: 4px;
   }
 
   .prose blockquote {
-    @apply border-l-4 border-amber-500! pl-4 italic bg-muted/50 p-4 rounded-md rounded-l-none;
+    @apply bg-muted p-5 rounded-lg border-0! not-italic!;
   }
 
   .prose blockquote p {
@@ -256,16 +241,4 @@
     @apply border-b-0;
   }
 
-}
-
-@layer base {
-  ::selection {
-    background: rgba(0, 170, 255, 0.18);
-    color: inherit;
-  }
-
-  .dark ::selection {
-    background: rgba(0, 208, 255, 0.385);
-    color: inherit;
-  }
 }

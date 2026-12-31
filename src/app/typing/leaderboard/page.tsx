@@ -1,18 +1,11 @@
-import BlurFade from "@/components/magicui/blur-fade";
-import LeaderboardClient from "@/components/games/leaderboard-client";
 import type { Metadata } from "next";
+import Leaderboard from "@/components/arcade/leaderboard";
 
 export const metadata: Metadata = {
-  title: "Typing Leaderboard",
-  description: "Top 10 typing speed scores.",
+  title: "Type, top players",
+  description: "The ten best scores so far.",
 };
 
-export default function TypingLeaderboardPage() {
-  return (
-    <main className="min-h-dvh pt-2">
-      <BlurFade delay={0.04}>
-        <LeaderboardClient gameType="typing" />
-      </BlurFade>
-    </main>
-  );
+export default function Page() {
+  return <Leaderboard game="typing" />;
 }

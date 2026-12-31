@@ -1,110 +1,60 @@
-import BlurFade from "@/components/magicui/blur-fade";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import type { Metadata } from "next";
+import Markdown from "react-markdown";
+import PageShell from "@/components/page-shell";
 import { DATA, getWorkStatusBadge } from "@/data/resume";
-import { TechIconLabel } from "@/components/tech-icon-label";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import { cn } from "@/lib/utils";
 
-const BLUR_FADE_DELAY = 0.04;
-
-function getHighlights(description: string) {
-  return description
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith("- "))
-    .map((line) => line.slice(2));
-}
-
-function getIntro(description: string) {
-  return (
-    description
-      .split("\n")
-      .map((line) => line.trim())
-      .find((line) => line.length > 0 && !line.startsWith("- ")) ?? ""
-  );
-}
+export const metadata: Metadata = {
+  title: "Where Vivek has worked",
+  description: "Lumos Logic, Waegoo, Asan Innovators and Escenems, with dates.",
+};
 
 export default function WorkPage() {
   return (
-    <main className="min-h-dvh flex flex-col gap-10 relative">
-      <section className="space-y-4">
-        <BlurFade delay={BLUR_FADE_DELAY}>
-          <Button asChild variant="ghost" className="px-0 h-auto text-muted-foreground hover:text-foreground">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <ArrowLeft className="size-4" />
-              Back to home
-            </Link>
-          </Button>
-        </BlurFade>
-        <BlurFade delay={BLUR_FADE_DELAY * 1.5}>
-          <h1 className="text-2xl sm:text-3xl tracking-tight">Work Experience</h1>
-        </BlurFade>
-        <BlurFade delay={BLUR_FADE_DELAY * 2}>
-          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
-            My work experiences across startup products, AI-powered systems, and high-ownership engineering roles.
-          </p>
-        </BlurFade>
-      </section>
-
-      <section className="space-y-8">
-        {DATA.work.map((work, index) => {
-          const highlights = getHighlights(work.description);
-          const intro = getIntro(work.description);
-          const statusBadge = getWorkStatusBadge(index);
-
-          return (
-            <BlurFade key={work.company} delay={BLUR_FADE_DELAY * 3 + index * 0.08}>
-              <article className="border-b border-border pb-8 last:border-b-0">
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-sm sm:text-base tracking-tight inline-flex items-center gap-1">
-                        {work.company}
-                      </span>
-                      {statusBadge && <Badge className={statusBadge.className}>{statusBadge.label}</Badge>}
-                    </div>
-                    <p className="text-xs text-muted-foreground">{work.title}</p>
+    <PageShell>
+      <main>
+        <h1>Where I&apos;ve worked</h1>
+        <ol className="jobs">
+          {DATA.work.map((w, i) => {
+            const badge = getWorkStatusBadge(i);
+            const tools: readonly string[] = w.technologies;
+            return (
+              <li key={w.company}>
+                <p className="jobs-when">{w.start ? `${w.start} to ${w.end}` : w.end}</p>
+                <div>
+                  <h2>
+                    {w.company}
+                    {badge && <span className={cn("tag", badge.className)}>{badge.label}</span>}
+                  </h2>
+                  <p className="jobs-role">{w.title}</p>
+                  <div className="prose">
+                    <Markdown>{w.description}</Markdown>
                   </div>
-                  <div className="text-sm text-muted-foreground text-left sm:text-right">
-                    <p>{work.start} - {work.end}</p>
-                    <p>{work.location}</p>
-                  </div>
+                  {tools.length > 0 && <p className="jobs-tools">{tools.join(", ")}</p>}
                 </div>
-
-                {"technologies" in work && work.technologies && work.technologies.length > 0 && (
-                  <div className="mt-5 space-y-2">
-                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Technologies & Tools</p>
-                    <div className="flex flex-wrap gap-2">
-                      {work.technologies.map((tech) => (
-                        <span
-                          key={tech}
-                          className="h-8 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground inline-flex items-center"
-                        >
-                          <TechIconLabel
-                            label={tech}
-                            textClassName="text-xs font-medium text-foreground"
-                          />
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="mt-5 space-y-2">
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">What I&apos;ve done</p>
-                  {intro && <p className="text-sm text-muted-foreground leading-relaxed">{intro}</p>}
-                  <ul className="space-y-2 text-sm text-muted-foreground leading-relaxed">
-                    {highlights.map((item) => (
-                      <li key={item}>- {item}</li>
-                    ))}
-                  </ul>
-                </div>
-              </article>
-            </BlurFade>
-          );
-        })}
-      </section>
-    </main>
+              </li>
+            );
+          })}
+        </ol>
+        <h2 className="jobs-school">School</h2>
+        <ol className="jobs">
+          {DATA.education.map((e) => (
+            <li key={e.school}>
+              <p className="jobs-when">
+                {e.start} to {e.end}
+              </p>
+              <div>
+                <h2>
+                  <a href={e.href} target="_blank" rel="noopener noreferrer">
+                    {e.school}
+                  </a>
+                </h2>
+                <p className="jobs-role">{e.degree}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </main>
+    </PageShell>
   );
 }

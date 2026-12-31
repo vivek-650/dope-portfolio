@@ -8,7 +8,7 @@ export const DATA = {
   location: "Dumka, Jharkhand, India",
   locationLink: "https://maps.google.com/?q=Dumka%2C+Jharkhand%2C+India",
   description:
-    "Frontend-focused full-stack engineer. Love to play around UI, and engineer cool stuff.",
+    "Vivek Anand makes software and keeps playing with it until it feels right. This is the story so far.",
   summary:
     "I build software end-to-end, with a focus on structure, clarity, and how they actually feel to use.\n\nIn startup teams, I have architected frontend systems from scratch, shipped multi-dashboard products, and optimized performance for scale and reliability.\n\nRecently, I have built my first SaaS product, Samvad AI, an AI meeting assistant that auto-joins calls to generate structured summaries and action plans.\n\n Also I love to play games and watch web series.",
   avatarUrl: "/me.png",
@@ -130,6 +130,19 @@ export const DATA = {
   },
   work: [
     {
+      company: "Lumos Logic",
+      href: "https://linkedin.com/in/curiousvivek",
+      badges: [],
+      location: "India",
+      title: "Full Stack Developer Intern",
+      logoUrl: "",
+      start: "",
+      end: "Present",
+      technologies: [],
+      description:
+        "Working on an AI that answers phone calls, and on the tools the team runs its day with.\n\n- Rebuilt the voice pipeline after benchmarking providers on real calls: replies dropped from 1.05 s to 0.43 s, and running costs fell by 76%.\n- Led a UX overhaul of three portals, moving more than 150 frontend files onto one design system.\n- Cut the data the admin dashboard reads by 90%, and client statistics by 98.6%.\n- Automated hiring across 15+ candidate stages, with reminders, interviews and offers that each go out exactly once.",
+    },
+    {
       company: "Waegoo",
       href: "https://linkedin.com/in/curiousvivek",
       badges: [],
@@ -203,6 +216,24 @@ export const DATA = {
   ],
   projects: [
     {
+      title: "ViralStrips",
+      href: "https://viralstrips.vercel.app",
+      dates: "2026",
+      active: true,
+      description:
+        "A video editor you talk to. Give it one long take and say what you want; it hands back short vertical strips, cut, captioned and ready to post.",
+      technologies: ["Next.js"],
+      links: [
+        {
+          type: "Live",
+          href: "https://viralstrips.vercel.app",
+          icon: <Icons.globe className="size-3" />,
+        },
+      ],
+      image: "/viralstrips.webp",
+      video: "",
+    },
+    {
       title: "Samvad AI",
       href: "https://samvadai-eight.vercel.app/",
       dates: "2026",
@@ -270,12 +301,12 @@ export const DATA = {
       dates: "2026",
       active: true,
       description:
-        "",
+        "The website for Versera Media, an influencer marketing agency that connects brands with regional creators.",
       technologies: ["TypeScript","Next.js", "Framer", "GSAP", "TailwindCSS"],
       links: [
         {
           type: "Live",
-          href: "https://media-versera.in",
+          href: "https://media.versera.in",
           icon: <Icons.globe className="size-3" />,
         },
       ],
@@ -363,15 +394,8 @@ export const DATA = {
 } as const;
 
 export const WORK_STATUS = {
-  working: {
-    label: "Working",
-    className: "bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 rounded-md",
-  },
-  recent: {
-    label: "Recent",
-    className:
-      "bg-gradient-to-r from-indigo-800 via-purple-800 to-violet-900 text-amber-200 border border-amber-400/30 rounded-md",
-  },
+  working: { label: "Now", className: "bg-sun text-black" },
+  recent: { label: "Recent", className: "bg-wine text-white" },
 } as const;
 
 export function getWorkStatusBadge(index: number) {
