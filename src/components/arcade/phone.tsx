@@ -36,9 +36,9 @@ function useBoard(game: GameType, bump: number) {
 }
 
 function Art({ game }: { game: GameType }) {
-  if (game === "aimlab") return <div className="art art-aim" aria-hidden><i /><i /><i /></div>;
-  if (game === "typing") return <div className="art art-type" aria-hidden>{["G", "O", "!"].map((k) => <i key={k}>{k}</i>)}</div>;
-  if (game === "click") return <div className="art art-tap" aria-hidden><i /></div>;
+  if (game === "aimlab") return <div className="art art-aim" aria-hidden><Image src="/real/dartboard.webp" alt="" width={560} height={560} /></div>;
+  if (game === "typing") return <div className="art art-type" aria-hidden><Image src="/real/keys.webp" alt="" width={562} height={402} /></div>;
+  if (game === "click") return <div className="art art-tap" aria-hidden><Image src="/real/button.webp" alt="" width={482} height={357} /></div>;
   return (
     <div className="art art-pika" aria-hidden>
       <Image src="/pikachu-fur-overlay.webp" alt="" fill sizes="220px" />
@@ -88,7 +88,7 @@ export default function Phone({ only }: { only?: GameType }) {
     tellMini(o.good ? { say: "Okay. That was actually good.", act: "cheer" } : { say: "Warm-up round. It doesn't count.", act: "shrug" });
     if (o.good && shell.current) {
       const r = shell.current.getBoundingClientRect();
-      confetti({ particleCount: 90, spread: 80, startVelocity: 38, disableForReducedMotion: true, colors: ["#ffc21a", "#7a1018", "#ffffff", "#e39a6b"], origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight } });
+      confetti({ particleCount: 90, spread: 80, startVelocity: 38, disableForReducedMotion: true, colors: ["#a5161f", "#141318", "#f2b632", "#d8d6dc"], origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight } });
     }
   }, []);
 
@@ -117,7 +117,7 @@ export default function Phone({ only }: { only?: GameType }) {
             <motion.div key="lobby" className="lobby" {...cut}>
               <div className="squad">
                 <span className="slot slot-in">
-                  <Image src="/me.png" alt="" width={64} height={64} />
+                  <Image src="/real/face.webp" alt="" width={128} height={128} />
                 </span>
                 <span className="slot">You?</span>
                 <p>Squad needs one more</p>
@@ -198,7 +198,7 @@ export default function Phone({ only }: { only?: GameType }) {
               <p className="over-line">{end.line}</p>
               <form onSubmit={send}>
                 <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="Your name" aria-label="Your name for the board" disabled={sent === "yes"} />
-                <button type="submit" className="btn btn-sun" disabled={sent === "busy" || sent === "yes"}>
+                <button type="submit" className="btn btn-go" disabled={sent === "busy" || sent === "yes"}>
                   {sent === "yes" ? "On the board" : sent === "busy" ? "Sending" : "Put me on the board"}
                 </button>
               </form>

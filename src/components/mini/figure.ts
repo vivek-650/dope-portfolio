@@ -1,36 +1,41 @@
 import {
-  BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
   CircleGeometry,
-  CylinderGeometry,
   Color,
+  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  RepeatWrapping,
   Shape,
   ShapeGeometry,
-  SkinnedMesh,
   SphereGeometry,
   SRGBColorSpace,
+  TextureLoader,
   TubeGeometry,
+  Vector2,
   Vector3,
   type Bone,
+  type BufferGeometry,
   type Object3D,
+  type SkinnedMesh,
+  type Texture,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import measure from "./measure.json";
 
-export type Mouth = "smile" | "flat" | "open" | "oh" | "grin";
+export type Mood = "blink" | "wide" | "browUp" | "browDown" | "worry" | "open" | "smile" | "oh";
 
-const HEAD_Y = 1.14; // the head bone's height; face parts are authored in body space
+const HEAD = new Vector3(...(measure.bones.head as [number, number, number])); // face parts are authored in body space
+const EYE = measure.eye.at;
+const GAP = measure.gap; // between the pupils; everything on the face is measured in it
 
-const INK = 0x15131a;
-
-function superellipse(w: number, h: number, n: number, steps = 40) {
+function superellipse(w: number, h: number, n: number, steps = 48) {
   return Array.from({ length: steps }, (_, i) => {
     const t = (i / steps) * Math.PI * 2;
     const c = Math.cos(t);
@@ -39,153 +44,119 @@ function superellipse(w: number, h: number, n: number, steps = 40) {
   });
 }
 
-function arc(points: [number, number, number][], r: number, seg = 18) {
-  return new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), seg, r, 8);
-}
+const wire = (points: [number, number, number][], r: number, seg = 24) =>
+  new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), seg, r, 8);
 
-/** A brush stroke: a tube that thins out at both ends. */
-function stroke(points: [number, number, number][], r: number) {
-  const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)));
-  const seg = 20;
-  const geo = new TubeGeometry(curve, seg, r, 8);
-  const at = geo.attributes.position;
-  const v = new Vector3();
-  for (let i = 0; i < at.count; i++) {
-    const u = Math.floor(i / 9) / seg;
-    const c = curve.getPointAt(u);
-    v.fromBufferAttribute(at, i).sub(c).multiplyScalar(Math.max(0.02, Math.sin(Math.PI * (0.06 + 0.9 * u)) ** 0.5)).add(c);
-    at.setXYZ(i, v.x, v.y, v.z);
+/** An eyeball unrolled: white with a little warmth at the edges, dark brown iris, soft limbal ring. */
+function eyeTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 256;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#e4dcd4";
+  g.fillRect(0, 0, 512, 256);
+  // The iris looks along +Z, a quarter of the way round a three.js sphere's seam.
+  const [x, y, rx, ry] = [128, 128, 45, 45];
+  const white = g.createRadialGradient(x, y, 40, x, y, 130);
+  white.addColorStop(0, "rgba(246,243,240,1)");
+  white.addColorStop(1, "rgba(206,170,158,.6)");
+  g.fillStyle = white;
+  g.fillRect(0, 0, 256, 256);
+  const disc = (r: number, fill: string | CanvasGradient) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.ellipse(x, y, rx * r, ry * r, 0, 0, 7);
+    g.fill();
+  };
+  disc(1.05, "rgba(40,22,14,.55)");
+  const iris = g.createRadialGradient(x, y, rx * 0.36, x, y, rx);
+  iris.addColorStop(0, "#5b3520");
+  iris.addColorStop(0.55, "#472817");
+  iris.addColorStop(1, "#1c0f09");
+  disc(1, iris);
+  g.strokeStyle = "rgba(150,96,58,.28)";
+  g.lineWidth = 1.4;
+  for (let i = 0; i < 60; i++) {
+    const t = (i / 60) * Math.PI * 2 + (i % 3) * 0.03;
+    g.beginPath();
+    g.moveTo(x + Math.cos(t) * rx * 0.42, y + Math.sin(t) * ry * 0.42);
+    g.lineTo(x + Math.cos(t) * rx * (0.72 + (i % 5) * 0.045), y + Math.sin(t) * ry * (0.72 + (i % 5) * 0.045));
+    g.stroke();
   }
-  geo.computeVertexNormals();
-  return geo;
+  disc(0.42, "#050304");
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
 }
 
 function buildFace() {
   const face = new Group();
-  face.position.y = -HEAD_Y;
+  face.position.copy(HEAD).negate();
 
-  const black = new MeshPhysicalMaterial({ color: INK, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.12 });
-  const matte = new MeshStandardMaterial({ color: INK, roughness: 0.7 });
-  const shine = new MeshBasicMaterial({ color: 0xffffff });
-
-  // Eyes, each in its own group so a blink is one scale.
+  const wet = new MeshPhysicalMaterial({ map: eyeTexture(), roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3 });
+  const ball = new SphereGeometry(measure.eye.r * 0.985, 32, 24);
   const eyes = [1, -1].map((s) => {
-    const g = new Group();
-    g.position.set(s * 0.124, 1.394, 0.318);
-    g.rotation.y = s * 0.3;
-    const ball = new Mesh(new SphereGeometry(1, 24, 20), black);
-    ball.scale.set(0.033, 0.047, 0.017);
-    const glint = new Mesh(new SphereGeometry(0.0105, 12, 10), shine);
-    glint.position.set(0.011, 0.018, 0.0145);
-    const glint2 = new Mesh(new SphereGeometry(0.005, 10, 8), shine);
-    glint2.position.set(-0.011, -0.017, 0.0145);
-    g.add(ball, glint, glint2);
-    face.add(g);
-    return g;
+    const m = new Mesh(ball, wet);
+    m.position.set(s * EYE[0], EYE[1], EYE[2]);
+    face.add(m);
+    return m;
   });
 
-  // Thick, dark and nearly straight, just above the glasses.
-  const browHair = new MeshStandardMaterial({ color: 0x24150f, roughness: 0.8 });
-  const brows = [1, -1].map((s) => {
-    const g = new Group();
-    g.position.set(s * 0.124, 1.501, 0.317);
-    g.rotation.y = s * 0.32;
-    const bar = new Mesh(stroke([[-0.066, -0.004, 0], [-0.02, 0.006, 0.004], [0.026, 0.009, 0.001], [0.074, -0.010, -0.010]], 0.0165), browHair);
-    bar.scale.x = s;
-    g.add(bar);
-    face.add(g);
-    return g;
-  });
-
-  // Mouths: one shape per mood, only one visible at a time.
-  const lip = new MeshStandardMaterial({ color: 0xa8503f, roughness: 0.5 });
-  const inside = new MeshStandardMaterial({ color: 0x4a1220, roughness: 0.6 });
-  const tongue = new MeshStandardMaterial({ color: 0xe0607a, roughness: 0.5 });
-  const teeth = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
-  const mouths = {} as Record<Mouth, Group>;
-  const mouth = (name: Mouth, ...parts: Mesh[]) => {
-    const g = new Group();
-    g.position.set(0, 1.256, 0.316);
-    g.add(...parts);
-    g.visible = name === "smile";
-    mouths[name] = g;
-    face.add(g);
-  };
-  mouth("smile", new Mesh(arc([[-0.042, 0.012, -0.004], [-0.022, -0.004, 0.001], [0.004, -0.008, 0.002], [0.026, -0.002, 0.001], [0.046, 0.018, -0.005]], 0.0062), lip));
-  mouth("flat", new Mesh(arc([[-0.032, 0, -0.002], [0, 0.002, 0.001], [0.032, 0, -0.002]], 0.0062), lip));
-  const open = new Mesh(new SphereGeometry(1, 20, 14), inside);
-  open.scale.set(0.034, 0.028, 0.008);
-  const openTongue = new Mesh(new SphereGeometry(1, 16, 10), tongue);
-  openTongue.scale.set(0.021, 0.011, 0.005);
-  openTongue.position.set(0, -0.014, 0.0055);
-  mouth("open", open, openTongue);
-  const oh = new Mesh(new SphereGeometry(1, 18, 12), inside);
-  oh.scale.set(0.016, 0.019, 0.007);
-  mouth("oh", oh);
-  const grinShape = new Shape();
-  grinShape.moveTo(-0.052, 0.016);
-  grinShape.quadraticCurveTo(0, 0.004, 0.052, 0.016);
-  grinShape.quadraticCurveTo(0.036, -0.036, 0, -0.037);
-  grinShape.quadraticCurveTo(-0.036, -0.036, -0.052, 0.016);
-  const grinBack = new Mesh(new ShapeGeometry(grinShape, 20), inside);
-  const teethShape = new Shape();
-  teethShape.moveTo(-0.045, 0.0125);
-  teethShape.quadraticCurveTo(0, 0.002, 0.045, 0.0125);
-  teethShape.quadraticCurveTo(0.03, -0.013, 0, -0.0135);
-  teethShape.quadraticCurveTo(-0.03, -0.013, -0.045, 0.0125);
-  const grinTeeth = new Mesh(new ShapeGeometry(teethShape, 20), teeth);
-  grinTeeth.position.z = 0.0015;
-  mouth("grin", grinBack, grinTeeth);
-  mouths.grin.position.z = 0.32;
-
-  // Glasses: clear acetate, rounder at the bottom than the top, with small steel pins.
+  // The frames from his portrait: clear acetate, soft square on top, round below.
   const glasses = new Group();
   const frame = new MeshPhysicalMaterial({
-    color: 0xf3e9e4, transparent: true, opacity: 0.86, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.6,
+    color: 0xdedad8, transparent: true, opacity: 0.5, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.9,
   });
   const lens = new MeshPhysicalMaterial({
-    color: 0xffffff, transparent: true, opacity: 0.07, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.5, depthWrite: false,
+    color: 0xffffff, transparent: true, opacity: 0.05, roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.4, depthWrite: false,
   });
-  const steel = new MeshStandardMaterial({ color: 0xc9c7cd, metalness: 1, roughness: 0.25 });
-  const outline = superellipse(0.113, 0.100, 2.25).map((v) => new Vector3(v.x * (1 + v.y * 0.75), v.y > 0 ? v.y * 0.9 : v.y, 0));
-  const rim = new TubeGeometry(new CatmullRomCurve3(outline, true), 72, 0.0092, 8, true);
+  const steel = new MeshStandardMaterial({ color: 0xc9c7cd, metalness: 1, roughness: 0.22 });
+  const y0 = EYE[1] - 0.10 * GAP;
+  const z0 = EYE[2] + 0.42 * GAP;
+  const outline = superellipse(0.445 * GAP, 0.40 * GAP, 2.35).map((v) => new Vector3(v.x * (1 + (v.y / GAP) * 0.26), v.y > 0 ? v.y * 0.92 : v.y, 0));
+  const rim = new TubeGeometry(new CatmullRomCurve3(outline, true), 80, 0.026 * GAP, 8, true);
   const glass = new ShapeGeometry(new Shape(outline as never), 24);
-  const pin = new SphereGeometry(0.0062, 10, 8);
+  const pin = new SphereGeometry(0.022 * GAP, 10, 8);
   for (const s of [1, -1]) {
     const g = new Group();
-    g.position.set(s * 0.134, 1.396, 0.366);
-    g.rotation.set(-0.04, s * 0.24, 0);
+    g.position.set(s * 0.60 * GAP, y0, z0);
+    g.rotation.set(-0.06, s * 0.17, 0);
     const pane = new Mesh(glass, lens);
-    pane.renderOrder = 2;
+    pane.renderOrder = 3;
+    const edge = new Mesh(rim, frame);
+    edge.renderOrder = 2;
     const stud = new Mesh(pin, steel);
-    stud.position.set(s * 0.114, 0.052, 0.007);
-    g.add(new Mesh(rim, frame), pane, stud);
+    stud.position.set(s * 0.475 * GAP, 0.19 * GAP, 0.02 * GAP);
+    g.add(edge, pane, stud);
     glasses.add(g);
-    glasses.add(new Mesh(arc([[s * 0.247, 1.446, 0.336], [s * 0.304, 1.440, 0.24], [s * 0.328, 1.436, 0.10], [s * 0.340, 1.432, 0.0]], 0.0084), frame));
+    const [ex, ey, ez] = measure.ear;
+    glasses.add(new Mesh(wire([
+      [s * 1.04 * GAP, y0 + 0.20 * GAP, z0 - 0.09 * GAP],
+      [s * 1.20 * GAP, y0 + 0.21 * GAP, z0 - 0.42 * GAP],
+      [s * (ex + 0.03 * GAP), ey + 0.14 * GAP, (z0 + ez) / 2],
+      [s * ex, ey + 0.12 * GAP, ez],
+    ], 0.024 * GAP), frame));
   }
-  glasses.add(new Mesh(arc([[-0.028, 1.418, 0.379], [-0.012, 1.434, 0.383], [0.012, 1.434, 0.383], [0.028, 1.418, 0.379]], 0.0092), frame));
+  glasses.add(new Mesh(wire([[-0.16 * GAP, y0 + 0.13 * GAP, z0 + 0.06 * GAP], [-0.06 * GAP, y0 + 0.20 * GAP, z0 + 0.10 * GAP], [0.06 * GAP, y0 + 0.20 * GAP, z0 + 0.10 * GAP], [0.16 * GAP, y0 + 0.13 * GAP, z0 + 0.06 * GAP]], 0.032 * GAP), frame));
   face.add(glasses);
 
+  const clear = new Color(0xdedad8);
   const dark = new Color(0x141217);
-  let current: Mouth = "smile";
   return {
     group: face,
-    eyes,
-    brows,
     glasses,
-    setMouth(next: Mouth) {
-      if (next === current) return;
-      mouths[current].visible = false;
-      mouths[next].visible = true;
-      current = next;
+    /** Where his eyes point, in radians from straight ahead. */
+    gaze(x: number, y: number) {
+      for (const e of eyes) e.rotation.set(y, x, 0);
     },
     /** 0 is clear glass, 1 is full sunglasses. */
     setShades(t: number) {
-      lens.opacity = 0.07 + t * 0.92;
-      lens.color.setRGB(1 - t * 0.985, 1 - t * 0.985, 1 - t * 0.98);
+      lens.opacity = 0.05 + t * 0.93;
+      lens.color.setScalar(1 - t * 0.985);
       lens.depthWrite = t > 0.6;
-      frame.color.setHex(0xf3e9e4).lerp(dark, t);
-      frame.opacity = 0.86 + t * 0.14;
+      frame.color.copy(clear).lerp(dark, t);
+      frame.opacity = 0.5 + t * 0.5;
     },
   };
 }
@@ -237,22 +208,22 @@ function drawMatch(ctx: CanvasRenderingContext2D, t: number) {
 
 function buildPhone() {
   const phone = new Group();
-  const body = new Mesh(new RoundedBoxGeometry(0.33, 0.158, 0.019, 4, 0.0095), new MeshPhysicalMaterial({ color: 0x23222b, roughness: 0.35, metalness: 0.3, clearcoat: 0.6 }));
+  const body = new Mesh(new RoundedBoxGeometry(0.206, 0.096, 0.0105, 4, 0.0052), new MeshPhysicalMaterial({ color: 0x1b1b20, roughness: 0.28, metalness: 0.65, clearcoat: 0.6 }));
   const canvas = document.createElement("canvas");
   canvas.width = 320;
-  canvas.height = 148;
+  canvas.height = 144;
   const ctx = canvas.getContext("2d")!;
   drawMatch(ctx, 0);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const screen = new Mesh(new RoundedBoxGeometry(0.312, 0.142, 0.001, 2, 0.0005), new MeshBasicMaterial({ map: texture, toneMapped: false }));
-  screen.position.z = 0.0098;
-  const bump = new Mesh(new RoundedBoxGeometry(0.05, 0.062, 0.008, 3, 0.004), new MeshStandardMaterial({ color: 0x35343f, roughness: 0.4 }));
-  bump.position.set(0.118, 0.034, -0.0115);
+  const screen = new Mesh(new RoundedBoxGeometry(0.198, 0.088, 0.0008, 2, 0.0004), new MeshBasicMaterial({ map: texture, toneMapped: false }));
+  screen.position.z = 0.0054;
+  const bump = new Mesh(new RoundedBoxGeometry(0.036, 0.040, 0.004, 3, 0.002), new MeshPhysicalMaterial({ color: 0x26262c, roughness: 0.2, clearcoat: 1 }));
+  bump.position.set(0.077, 0.022, -0.0062);
   phone.add(body, screen, bump);
-  for (const dy of [0.015, -0.015]) {
-    const eye = new Mesh(new CircleGeometry(0.0105, 20), new MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.1, metalness: 0.6 }));
-    eye.position.set(0.118, 0.034 + dy, -0.0158);
+  for (const [dx, dy] of [[0.008, 0.009], [0.008, -0.009], [-0.008, 0]]) {
+    const eye = new Mesh(new CircleGeometry(0.0068, 20), new MeshPhysicalMaterial({ color: 0x07070b, roughness: 0.05, metalness: 0.4, clearcoat: 1 }));
+    eye.position.set(0.077 + dx, 0.022 + dy, -0.00835);
     eye.rotation.y = Math.PI;
     phone.add(eye);
   }
@@ -268,28 +239,47 @@ function buildPhone() {
 
 export type Figure = Awaited<ReturnType<typeof loadFigure>>;
 
-export async function loadFigure(url = "/models/vivek.glb") {
+export async function loadFigure(base = "/models") {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.loadAsync(url);
+  const images = new TextureLoader();
+  const weave = (t: Texture, n: number) => {
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.repeat.setScalar(n);
+    t.anisotropy = 4;
+    return t;
+  };
+  const [gltf, skin, linen, twill] = await Promise.all([
+    loader.loadAsync(`${base}/vivek.glb`),
+    images.loadAsync(`${base}/vivek-face.jpg`),
+    images.loadAsync(`${base}/linen-n.webp`).then((t) => weave(t, 7)),
+    images.loadAsync(`${base}/denim-n.webp`).then((t) => weave(t, 7)),
+  ]);
+  skin.colorSpace = SRGBColorSpace;
+  skin.flipY = false;
+  skin.anisotropy = 8;
 
   const root = new Group();
   root.add(gltf.scene);
 
   const bones: Record<string, Bone> = {};
   const parts: Record<string, SkinnedMesh> = {};
+  const flesh = { roughness: 0.56, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new Color(0x7a2f1c) };
+  const cloth = (normalMap: Texture, k: number) => ({ roughness: 0.94, normalMap, normalScale: new Vector2(k, k), sheen: 0.4, sheenRoughness: 0.65 });
   const finish: Record<string, Partial<MeshPhysicalMaterial>> = {
-    head: { roughness: 0.6 },
-    hands: { roughness: 0.6 },
-    hair: { roughness: 0.66, sheen: 0.5, sheenRoughness: 0.45, sheenColor: new Color(0x6b4630) },
-    beard: { roughness: 0.85 },
-    shirt: { roughness: 0.95, sheen: 0.35, sheenRoughness: 0.7, sheenColor: new Color(0xfff1df) },
-    tee: { roughness: 0.95 },
-    buttons: { roughness: 0.35, clearcoat: 0.5 },
-    pants: { roughness: 0.95 },
+    head: { ...flesh, map: skin },
+    skin: flesh,
+    // Scene light cannot tell that this is indoors, so it is told here.
+    mouth: { roughness: 1, specularIntensity: 0, envMapIntensity: 0.25, emissive: new Color(0x2a0806) },
+    hair: { roughness: 0.44, side: DoubleSide },
+    beard: { roughness: 0.7, side: DoubleSide },
+    shirt: { ...cloth(linen, 0.9), sheenColor: new Color(0x6b6257), side: DoubleSide },
+    tee: { ...cloth(linen, 0.25), sheenColor: new Color(0x5a4334) },
+    denim: { ...cloth(twill, 0.8), sheenColor: new Color(0x24324a) },
+    buttons: { roughness: 0.3, clearcoat: 0.5 },
     socks: { roughness: 0.95 },
-    slides: { roughness: 0.5 },
-    phones: { roughness: 0.38, clearcoat: 0.4, clearcoatRoughness: 0.3 },
+    shoes: { roughness: 0.48, clearcoat: 0.12, clearcoatRoughness: 0.5 },
+    phones: { roughness: 0.34, clearcoat: 0.4, clearcoatRoughness: 0.3 },
   };
   gltf.scene.traverse((o: Object3D) => {
     if ((o as Bone).isBone) bones[o.name] = o as Bone;
@@ -298,48 +288,36 @@ export async function loadFigure(url = "/models/vivek.glb") {
     const name = (mesh.material as MeshStandardMaterial).name;
     parts[name] = mesh;
     mesh.material = new MeshPhysicalMaterial({ vertexColors: true, ...finish[name] });
-    mesh.castShadow = true;
+    mesh.castShadow = name !== "beard";
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
   });
 
   const face = buildFace();
   bones.head.add(face.group);
-  // Brushed discs on the headphone cups. They live on the head bone, which sits at HEAD_Y.
-  const disc = new CylinderGeometry(0.060, 0.060, 0.008, 40);
-  const brushed = new MeshStandardMaterial({ color: 0x9a97a4, metalness: 0.75, roughness: 0.35 });
-  const discs = [1, -1].map((s) => {
-    const m = new Mesh(disc, brushed);
-    const axis = new Vector3(s, -0.06, 0.05).normalize();
-    m.position.set(s * 0.428, 1.4 - HEAD_Y, -0.012).addScaledVector(axis, 0.0305);
-    m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), axis);
-    bones.head.add(m);
-    return m;
-  });
-  const setHeadphones = (on: boolean) => {
-    parts.phones.visible = on;
-    for (const d of discs) d.visible = on;
-  };
-  setHeadphones(false);
+  parts.phones.visible = false;
 
   const phone = buildPhone();
   root.add(phone.group);
 
-  // A loose pair of slides for the floor: shoes come off before you sit down.
+  // A loose pair of trainers for the floor: shoes come off before you sit down.
   // The geometry is quantised for skinning, so undo that with the rest pose.
   root.updateMatrixWorld(true);
-  const { skeleton } = parts.slides;
+  const { skeleton } = parts.shoes;
   const foot = skeleton.bones.indexOf(bones.footL);
-  const kicked = new Mesh(parts.slides.geometry, parts.slides.material);
+  const kicked = new Mesh(parts.shoes.geometry, parts.shoes.material);
   kicked.matrixAutoUpdate = false;
   kicked.matrix.multiplyMatrices(bones.footL.matrixWorld, skeleton.boneInverses[foot]);
-  kicked.castShadow = true;
-  const slidesOff = new Group();
-  slidesOff.position.set(-0.47, 0, 0.16);
-  slidesOff.rotation.y = 0.5;
-  slidesOff.visible = false;
-  slidesOff.add(kicked);
-  root.add(slidesOff);
+  kicked.castShadow = kicked.receiveShadow = true;
+  const shoesOff = new Group();
+  shoesOff.position.set(-0.66, 0, 0.02);
+  shoesOff.rotation.y = 0.45;
+  shoesOff.scale.setScalar(0.96);
+  shoesOff.visible = false;
+  shoesOff.add(kicked);
+  root.add(shoesOff);
+
+  const lively = Object.values(parts).filter((m) => m.morphTargetDictionary && Object.keys(m.morphTargetDictionary).length);
 
   return {
     root,
@@ -347,19 +325,30 @@ export async function loadFigure(url = "/models/vivek.glb") {
     parts,
     face,
     phone,
+    /** How much of an expression is on his face, 0 to 1. */
+    mood(name: Mood, k: number) {
+      for (const m of lively) {
+        const i = m.morphTargetDictionary![name];
+        if (i !== undefined) m.morphTargetInfluences![i] = k;
+      }
+    },
     /** From the portfolio portrait. He only puts them on for a match. */
-    setHeadphones,
-    setSlides(on: boolean) {
-      parts.slides.visible = on;
-      slidesOff.visible = !on;
+    setHeadphones(on: boolean) {
+      parts.phones.visible = on;
+    },
+    setShoes(on: boolean) {
+      parts.shoes.visible = on;
+      parts.socks.visible = !on;
+      shoesOff.visible = !on;
     },
     dispose() {
       root.traverse((o) => {
         const mesh = o as Mesh;
         if (!mesh.isMesh) return;
         (mesh.geometry as BufferGeometry).dispose();
-        const mat = mesh.material as MeshBasicMaterial;
+        const mat = mesh.material as MeshPhysicalMaterial;
         mat.map?.dispose();
+        mat.normalMap?.dispose();
         mat.dispose();
       });
     },

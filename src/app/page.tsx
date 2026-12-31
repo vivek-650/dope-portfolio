@@ -2,7 +2,7 @@ import Footer from "@/components/footer";
 import Contact from "@/components/home/contact";
 import Games from "@/components/home/games";
 import Hero from "@/components/home/hero";
-import Lumos from "@/components/home/lumos";
+import Me from "@/components/home/me";
 import Road from "@/components/home/road";
 import Stickers from "@/components/home/stickers";
 import Things from "@/components/home/things";
@@ -14,7 +14,7 @@ export default function Page() {
       <main>
         <Hero />
         <Road />
-        <Lumos />
+        <Me />
         <Things />
         <Games />
         <Stickers />

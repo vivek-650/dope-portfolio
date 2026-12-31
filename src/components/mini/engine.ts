@@ -1,9 +1,10 @@
 import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Scene, ShadowMaterial, CanvasTexture } from "three";
 import { mini, type MiniEvent } from "./bus";
-import { loadFigure, type Figure, type Mouth } from "./figure";
+import { loadFigure, type Mood } from "./figure";
 import { makeRenderer, studio } from "./light";
 import { LINES, MATCHES, ROAD_LINES } from "./lines";
-import { bgmi, chickenDinner, dangle, fixGlasses, idle, jump, knocked, point, shrug, STRIDE_PX, think, walk, wave } from "./poses";
+import { bgmi, chickenDinner, CYCLE, dangle, fixGlasses, idle, jump, knocked, shrug, think, walk, wave } from "./poses";
+import measure from "./measure.json";
 import { makeRig, mixPose, rot, type Pose } from "./rig";
 
 /*
@@ -14,12 +15,13 @@ import { makeRig, mixPose, rot, type Pose } from "./rig";
 
 export type Bubble = { text: string; thought: boolean; id: number } | null;
 type Ground = { el: HTMLElement; rel: number } | null;
-type Act = "idle" | "walk" | "jump" | "wave" | "think" | "shrug" | "point" | "glasses" | "sit" | "held" | "fall";
+type Act = "idle" | "walk" | "jump" | "wave" | "think" | "shrug" | "glasses" | "sit" | "held" | "fall";
 
-const BOX_W = 230; // css px of the canvas at scale 1
-const BOX_H = 236;
+const BOX_W = 260; // css px of the canvas at scale 1
+const BOX_H = 284;
 const FOOT = 34; // from the canvas bottom up to the soles
-const TALL = 142; // css px from soles to the top of his hair
+const TALL = 208; // css px from soles to the top of his hair
+const STRIDE_PX = (CYCLE * TALL) / measure.top; // css px he covers in one full cycle
 
 const { min, max, abs, sin, hypot, random, PI } = Math;
 const clamp = (v: number, a: number, b: number) => min(b, max(a, v));
@@ -30,21 +32,20 @@ export async function createMini(wrap: HTMLElement, canvas: HTMLCanvasElement, o
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = makeRenderer(canvas);
   const scene = new Scene();
-  const { key } = studio(renderer, scene);
-  const fig: Figure = await loadFigure();
+  const [{ key }, fig] = await Promise.all([studio(renderer, scene), loadFigure()]);
   const apply = makeRig(fig);
   const body = new Group();
   body.add(fig.root);
   scene.add(body);
 
   const cam = new PerspectiveCamera(20, BOX_W / BOX_H, 0.1, 30);
-  const unit = TALL / 1.93; // css px per model unit at his depth
+  const unit = TALL / measure.top; // css px per model unit at his depth
   const dist = BOX_H / unit / 2 / Math.tan((10 * PI) / 180);
   const midY = (BOX_H / 2 - FOOT) / unit;
-  cam.position.set(0, midY + 0.62, dist);
+  cam.position.set(0, midY + 0.42, dist);
   cam.lookAt(0, midY, 0);
 
-  const ground = new Mesh(new PlaneGeometry(5, 3), new ShadowMaterial({ opacity: 0.13, color: 0x2b0614 }));
+  const ground = new Mesh(new PlaneGeometry(5, 3), new ShadowMaterial({ opacity: 0.13, color: 0x0c0b0e }));
   ground.rotation.x = -PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -370,7 +371,7 @@ export async function createMini(wrap: HTMLElement, canvas: HTMLCanvasElement, o
         const [a, b] = span(on);
         goalX = clamp(goalX, a, b);
         const left = goalX - x;
-        const v = min(92 * scale, 24 + abs(left) * 2.2) * min(1, since * 4);
+        const v = min(118 * scale, 24 + abs(left) * 2.2) * min(1, since * 4);
         x += clamp(left, -v * dt, v * dt);
         phase += (v * dt) / (STRIDE_PX * scale);
         if (abs(goalX - x) < 1.5) after?.();
@@ -452,7 +453,6 @@ export async function createMini(wrap: HTMLElement, canvas: HTMLCanvasElement, o
       case "wave": return wave(t);
       case "think": return think(t);
       case "shrug": return shrug(t);
-      case "point": return point(t, facing);
       case "glasses": return fixGlasses(t, min(1, since / length));
       case "held": return dangle(t, swing);
       case "fall": return dangle(t * 1.4, 0);
@@ -469,38 +469,38 @@ export async function createMini(wrap: HTMLElement, canvas: HTMLCanvasElement, o
     }
   }
 
+  const mood: Record<Mood, number> = { blink: 0, wide: 0, browUp: 0, browDown: 0, worry: 0, open: 0, smile: 0.3, oh: 0 };
+  let word: Partial<Record<Mood, number>> = {};
   function faceUp(dt: number) {
-    const { face } = fig;
     const beat = match?.beats[match.i];
     blink -= dt;
-    if (blink < -0.13) blink = 1.6 + random() * 3.6;
+    if (blink < -0.12) blink = 1.8 + random() * 3.8;
     const happy = (act === "sit" && beat?.end === "win") || act === "fall";
-    const lid = happy ? 0.16 : blink < 0 ? 0.08 : act === "held" ? 1.18 : sitting ? 0.86 : 1;
-    for (const e of face.eyes) e.scale.y = damp(e.scale.y, lid, 40, dt);
 
-    let brow = 0;
-    let tilt = 0;
-    if (sitting) [brow, tilt] = [-0.012 * heat, 0.34 * heat];
-    if (act === "think") [brow, tilt] = [0.014, -0.12];
-    if (act === "held" || beat?.end === "lose") [brow, tilt] = [0.022, -0.35];
-    if (act === "wave" || happy) brow = 0.018;
-    face.brows.forEach((b, i) => {
-      b.position.y = damp(b.position.y, 1.497 + brow + (act === "think" && i === 0 ? 0.014 : 0), 12, dt);
-      b.rotation.z = damp(b.rotation.z, (i === 0 ? 1 : -1) * tilt, 12, dt);
-    });
-
-    let m: Mouth = "smile";
+    const want: Partial<Record<Mood, number>> = { smile: 0.3 };
+    if (sitting) Object.assign(want, { browDown: 0.7 * heat, smile: 0.25 * (1 - heat) });
+    if (act === "think") Object.assign(want, { browUp: 0.55, smile: 0.1 });
+    if (act === "wave") Object.assign(want, { browUp: 0.35, smile: 1 });
+    if (act === "shrug") Object.assign(want, { worry: 0.4, browUp: 0.5 });
+    if (act === "jump") Object.assign(want, { browUp: 0.4, open: 0.25 });
+    if (act === "held") Object.assign(want, { wide: 1, browUp: 0.8, oh: 0.8, smile: 0 });
+    if (beat?.end === "lose" && sitting) Object.assign(want, { worry: 1, open: 0.35, smile: 0, browDown: 0 });
+    if (happy) Object.assign(want, { smile: 1, open: 0.55, browUp: 0.6, browDown: 0 });
+    if (shades > 0.5) want.smile = 0.9;
     if (talkFor > 0) {
       talkFor -= dt;
       mouthNext -= dt;
-      if (mouthNext > 0) return;
-      mouthNext = 0.075 + random() * 0.06;
-      m = pick(["open", "oh", "flat", "open", "smile"] as const);
-    } else if (act === "held") m = "open";
-    else if (happy || act === "wave" || shades > 0.5) m = "grin";
-    else if (beat?.end === "lose" || act === "think" || (sitting && heat > 0.6)) m = "flat";
-    else if (act === "jump") m = "oh";
-    face.setMouth(m);
+      if (mouthNext <= 0) {
+        mouthNext = 0.08 + random() * 0.07;
+        word = pick([{ open: 0.6 }, { open: 0.3 }, { oh: 0.8 }, { open: 0.15 }, { open: 0.5, smile: 0.5 }] as const);
+      }
+      Object.assign(want, { open: 0, oh: 0 }, word);
+    }
+    want.blink = blink < 0 ? 1 : happy ? 0.35 : sitting ? 0.18 : 0;
+    for (const k of Object.keys(mood) as Mood[]) {
+      mood[k] = damp(mood[k], want[k] ?? 0, k === "blink" ? 42 : k === "open" || k === "oh" ? 26 : 10, dt);
+      fig.mood(k, mood[k]);
+    }
   }
 
   let last = performance.now();
@@ -538,11 +538,12 @@ export async function createMini(wrap: HTMLElement, canvas: HTMLCanvasElement, o
     yaw = damp(yaw, aim, 9, dt);
     body.rotation.y = yaw;
     const turn = clamp(look.x - yaw * (moving ? 0 : 0.6), -0.7, 0.7);
-    const head = rot(look.y, turn);
+    const head = rot(look.y * 0.75, turn * 0.8);
+    fig.face.gaze(clamp(turn * 0.45, -0.4, 0.4), seated ? 0.32 : clamp(look.y * 0.6, -0.25, 0.25));
     apply({ ...shown, head: shown.head.clone().multiply(head) });
 
-    const down = shown.hips[1] < 0.33;
-    fig.setSlides(!down);
+    const down = shown.hips[1] < 0.6;
+    fig.setShoes(!down);
     fig.setHeadphones(down);
     const s = 1 + squash * -0.09;
     body.scale.set(1 + squash * 0.055, s, 1 + squash * 0.055);
@@ -563,7 +564,7 @@ export async function createMini(wrap: HTMLElement, canvas: HTMLCanvasElement, o
     const lift = inAir ? 1 : 0;
     (ground.material as ShadowMaterial).opacity = damp((ground.material as ShadowMaterial).opacity, lift ? 0 : 0.13, 14, dt);
     (blob.material as MeshBasicMaterial).opacity = damp((blob.material as MeshBasicMaterial).opacity, lift ? 0 : 0.34, 14, dt);
-    blob.scale.setScalar(damp(blob.scale.x, down ? 1.5 : 1, 8, dt));
+    blob.scale.setScalar(damp(blob.scale.x, down ? 1.9 : 1, 8, dt));
 
     renderer.render(scene, cam);
     const w = BOX_W * scale;
@@ -571,11 +572,15 @@ export async function createMini(wrap: HTMLElement, canvas: HTMLCanvasElement, o
     wrap.style.transform = `translate3d(${(x - w / 2).toFixed(2)}px,${(y - h + FOOT * scale).toFixed(2)}px,0)`;
     wrap.style.setProperty("--s", scale.toFixed(4));
     if (bubbleFor > 0) {
-      // Keep the whole bubble in the window.
-      const wide = say.firstElementChild ? (say.firstElementChild as HTMLElement).offsetWidth : 0;
+      // Keep the whole bubble in the window,
+      const box = say.firstElementChild as HTMLElement | null;
+      const wide = box ? box.offsetWidth : 0;
       const edge = x + side * (34 * scale + wide);
       const nudge = side === 1 ? min(0, vw - 10 - edge) : max(0, 10 - edge);
       wrap.style.setProperty("--nudge", `${nudge.toFixed(1)}px`);
+      // and out from under the menu.
+      const top = y + FOOT * scale - 0.8 * h + 10 - (box ? box.offsetHeight : 0);
+      wrap.style.setProperty("--drop", `${max(0, 76 - top).toFixed(1)}px`);
     }
     mini.x = x;
     mini.y = y;
@@ -605,12 +610,12 @@ function contactBlob() {
   c.width = c.height = 128;
   const g = c.getContext("2d")!;
   const r = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  r.addColorStop(0, "rgba(20,4,10,.9)");
-  r.addColorStop(0.45, "rgba(20,4,10,.38)");
-  r.addColorStop(1, "rgba(20,4,10,0)");
+  r.addColorStop(0, "rgba(12,11,14,.9)");
+  r.addColorStop(0.45, "rgba(12,11,14,.38)");
+  r.addColorStop(1, "rgba(12,11,14,0)");
   g.fillStyle = r;
   g.fillRect(0, 0, 128, 128);
-  const m = new Mesh(new PlaneGeometry(0.72, 0.46), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, opacity: 0.34, depthWrite: false }));
+  const m = new Mesh(new PlaneGeometry(0.74, 0.50), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, opacity: 0.34, depthWrite: false }));
   m.rotation.x = -PI / 2;
   m.position.set(0, 0.002, 0.03);
   return m;

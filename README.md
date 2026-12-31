@@ -1,30 +1,45 @@
 # Vivek Anand Portfolio
 
-A portfolio that tells a story instead of listing one. It opens as a half-closed laptop on a white desk; the lid lifts, the site is on its screen, and the camera walks in until the screen is the page. A small 3D Vivek lives inside.
+A portfolio about a person, not a résumé. It opens as a half-closed laptop on a white desk; the lid lifts, the site is on its screen, and the camera walks in until the screen is the page. A small 3D Vivek lives inside. The page itself stays quiet: white, one typeface, one red, soft grey cards. Everything that has a colour is a real object.
 
 ## What's in it
 
 - **The film** ([src/components/laptop](./src/components/laptop)): a WebGL laptop with the real, live page projected onto its lid, so there is no cut. Any scroll, key or tap hurries it along. "Close the laptop" in the footer plays it backwards. Skipped for reduced motion, deep links and browsers without WebGL2.
 - **The little man** ([src/components/mini](./src/components/mini)): walks, talks, thinks, fixes his glasses, can be poked and picked up, and sometimes sits cross-legged with his headphones on and plays a match in four-finger claw. What he says is in [lines.ts](./src/components/mini/lines.ts). Any element with `data-perch="<scene>"` is a floor he can stand on.
 - **The story**: a road with highway milestones, from [src/data/story.ts](./src/data/story.ts). Work, projects and links come from [src/data/resume.tsx](./src/data/resume.tsx).
+- **What I'm like** ([me.tsx](./src/components/home/me.tsx)): six cards, six objects. The compass follows your cursor and the clock shows the real time in India.
+- **The objects** ([public/real](./public/real)): rendered in Blender, see below.
 - **Four games on one big phone** ([src/components/arcade](./src/components/arcade)): Aim, Type, Match and Tap, with shared leaderboards.
 - Blog in MDX, Umami visitor count, light and dark (it's a lamp).
 
 ## Type
 
-[Anek](https://github.com/EkType/Anek) by Ek Type, Mumbai, under the SIL Open Font License 1.1. One family: wide for display, normal for reading, condensed inside the games. The Devanagari file holds only the town names on the milestones, so a new town needs a new subset.
+[Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License 1.1. The big names also use its width axis (75 to 100): letters stretch near your cursor, and near him.
 
 ## Rebuilding the 3D model
 
-The figure is sculpted in code, so his hair, beard, shirt and colours are numbers in [tools/mini-vivek/build.py](./tools/mini-vivek/build.py):
+The figure is made in code, in [tools/mini-vivek](./tools/mini-vivek): `human.py` shapes the body, `tailor.py` cuts and drapes the clothes with Blender's cloth solver, `groom.py` paints the skin and combs the hair, `build.py` puts it together. It needs a checkout of [makehuman](https://github.com/makehumancommunity/makehuman) for the base mesh.
 
 ```bash
-pip install numpy scipy scikit-image trimesh fast-simplification
-python tools/mini-vivek/build.py /tmp/vivek-raw.glb
-npx gltfpack -i /tmp/vivek-raw.glb -o public/models/vivek.glb -cc -kn -km -vp 14 -vn 10 -vc 8
+pip install bpy numpy scipy pillow
+export MAKEHUMAN=/path/to/makehuman WORK=/tmp/vivek
+for piece in denim tee shirt; do python tools/mini-vivek/build.py cloth $piece; done
+python tools/mini-vivek/build.py figure
+npx gltfpack -i $WORK/vivek-raw.glb -o public/models/vivek.glb -cc -kn -km -kv -vp 14 -vn 10 -vc 8 -vtf
 ```
 
-Glasses, eyes, mouths and the phone are built at runtime in [figure.ts](./src/components/mini/figure.ts).
+Eyes, glasses and the phone are built at runtime in [figure.ts](./src/components/mini/figure.ts). The build also writes `measure.json`, which the rig and the poses read, so a taller man still stands on the floor.
+
+## Rebuilding the objects
+
+[tools/props](./tools/props) renders the milestones, the road, the doors and everything on the cards. `decals.cjs` makes the lettering, `props.py` takes the pictures. A new town on the road needs its name in `decals.cjs`; the two Anek fonts in there are only for that.
+
+## Credits
+
+- Base body mesh: [MakeHuman](https://github.com/makehumancommunity/makehuman), CC0.
+- Scanned objects, surfaces, studio light and the landscape: [Poly Haven](https://polyhaven.com), CC0.
+- Milestone lettering: [Anek](https://github.com/EkType/Anek) by Ek Type, SIL Open Font License 1.1.
+- Handwriting: [Caveat](https://github.com/googlefonts/caveat), SIL Open Font License 1.1.
 
 ## Tech Stack
 

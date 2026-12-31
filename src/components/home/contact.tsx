@@ -6,6 +6,7 @@ import { tellMini } from "@/components/mini/bus";
 import SocialProfileCard from "@/components/social-profile-card";
 import { DATA } from "@/data/resume";
 import Elastic from "./elastic";
+import Head from "./head";
 
 const { contact, socialProfiles } = DATA;
 
@@ -24,8 +25,9 @@ export default function Contact() {
 
   return (
     <section className="hi" id="hi" data-scene="contact">
-      <p className="lede">I&apos;m open to full-time roles and freelance work. My DMs are the fastest way in.</p>
-      <h2 className="sr-only">Talk to me</h2>
+      <Head title="Need something built," accent="and someone to own it?">
+        I&apos;m open to full-time roles and freelance work. My DMs are the fastest way in.
+      </Head>
       <Elastic text="Talk to me" className="hi-name" />
       <div className="floor" data-perch="contact" data-at="0.44" data-scale="1.16" />
       <div className="hi-links">

@@ -1,5 +1,6 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import type { Figure } from "./figure";
+import measure from "./measure.json";
 
 /*
  * Every bone rests with no rotation, so "figure space" (feet at 0, facing +Z,
@@ -76,8 +77,11 @@ export function mixPose(a: Pose, b: Pose, t: number): Pose {
   };
 }
 
-const HIPS_Y = 0.5;
-const CHEST: V3 = [0, 0.8, 0];
+/** Joints of the rest pose, as built by tools/mini-vivek. */
+export const J = measure.bones as unknown as Record<string, V3>;
+const HIPS_Y = J.hips[1];
+const CHEST = J.chest;
+const FINGERS = ["index", "middle", "ring", "pinky"] as const;
 
 const X = new Vector3();
 const Y = new Vector3();
@@ -115,7 +119,8 @@ export function makeRig(fig: Figure) {
       n, s,
       arm: make(`upperArm${n}`, `lowerArm${n}`, `hand${n}`, [0, 0, -1]),
       leg: make(`upperLeg${n}`, `lowerLeg${n}`, `foot${n}`, [0, 0, 1]),
-      fingers: ["index", "rest", "thumb"].map((f) => [bones[`${f}1${n}`], bones[`${f}2${n}`]]),
+      fingers: FINGERS.map((f) => [1, 2, 3].map((j) => bones[`${f}${j}${n}`])),
+      thumb: [1, 2, 3].map((j) => bones[`thumb${j}${n}`]),
       along: new Vector3(-s * Math.sin(ARM), Math.cos(ARM), 0),
     };
   });
@@ -183,15 +188,18 @@ export function makeRig(fig: Figure) {
       l.arm.c.quaternion.copy(q2).invert().multiply(q3).slerp(IDENTITY, p.loose);
 
       const curl = l.n === "L" ? p.curlL : p.curlR;
-      const [index, rest, thumb] = l.fingers;
-      // The index bends mostly at the far joint, so it can hook over an edge.
-      index[0].quaternion.setFromAxisAngle(zAxis, -l.s * curl[0] * 0.5);
-      index[1].quaternion.setFromAxisAngle(zAxis, -l.s * curl[0] * 1.45);
-      rest[0].quaternion.setFromAxisAngle(zAxis, -l.s * curl[1]);
-      rest[1].quaternion.setFromAxisAngle(zAxis, -l.s * curl[1] * 1.15);
+      l.fingers.forEach((f, i) => {
+        // The index bends mostly at the far joints, so it can hook over an edge.
+        const c = i === 0 ? curl[0] : curl[1] * (0.92 + i * 0.05);
+        const [a, b, d] = i === 0 ? [0.42, 1.0, 0.62] : [0.86, 1.06, 0.7];
+        f[0].quaternion.setFromAxisAngle(zAxis, -l.s * c * a);
+        f[1].quaternion.setFromAxisAngle(zAxis, -l.s * c * b);
+        f[2].quaternion.setFromAxisAngle(zAxis, -l.s * c * d);
+      });
       // The thumb swings across the palm instead of folding into it.
-      thumb[0].quaternion.setFromAxisAngle(l.along, -l.s * curl[2]);
-      thumb[1].quaternion.setFromAxisAngle(l.along, -l.s * curl[2] * 1.1);
+      l.thumb[0].quaternion.setFromAxisAngle(l.along, -l.s * curl[2] * 0.55);
+      l.thumb[1].quaternion.setFromAxisAngle(l.along, -l.s * curl[2] * 0.45);
+      l.thumb[2].quaternion.setFromAxisAngle(l.along, -l.s * curl[2] * 0.6);
 
       const foot = l.n === "L" ? p.footL : p.footR;
       goal.set(...foot.at);

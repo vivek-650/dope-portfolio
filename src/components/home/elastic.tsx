@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /**
  * A line of display type that always fills its width. Letters near the cursor,
  * or near the little man when he walks past, stretch wide; the rest give up
- * exactly enough room. Uses the font's width axis (75 to 125), not scaling.
+ * exactly enough room. Uses the font's width axis (75 to 100), not scaling.
  */
 export default function Elastic({ text, as: Tag = "p", className, watch = true }: { text: string; as?: "h1" | "h2" | "p" | "span"; className?: string; watch?: boolean }) {
   const ref = useRef<HTMLElement>(null);
@@ -39,7 +39,7 @@ export default function Elastic({ text, as: Tag = "p", className, watch = true }
         return probe.getBoundingClientRect().width;
       };
       lo = letters.map((l) => width(l.textContent!, "75%"));
-      hi = letters.map((l) => width(l.textContent!, "125%"));
+      hi = letters.map((l) => width(l.textContent!, "100%"));
       probe.remove();
       room = el.clientWidth;
       const mid = lo.reduce((s, v, i) => s + (v + hi[i]) / 2, 0);
@@ -78,7 +78,7 @@ export default function Elastic({ text, as: Tag = "p", className, watch = true }
         moved = Math.max(moved, Math.abs(next - now[i]));
         now[i] = next;
       }
-      if (moved > 0.0006 || snap) letters.forEach((l, i) => (l.style.fontStretch = `${(75 + now[i] * 50).toFixed(2)}%`));
+      if (moved > 0.0006 || snap) letters.forEach((l, i) => (l.style.fontStretch = `${(75 + now[i] * 25).toFixed(2)}%`));
     };
 
     const loop = () => {
